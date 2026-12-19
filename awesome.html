@@ -25,8 +25,8 @@ details{margin-top:14px;font-size:13px}summary{cursor:pointer;font-weight:bold}p
 @media(max-width:920px){.grid{display:flex;flex-direction:column}aside,article{width:100%}aside{position:static}#mix{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.bar{gap:6px}.sheet{min-width:675px}main,header>div{padding:14px}svg{width:85px}}
 @media(max-width:650px){svg{display:none}.bar{padding:9px;font-size:12px}.bar button,.bar select{padding:6px}#play{width:36px;height:36px}#seek{min-width:calc(100% - 208px)}#mix{display:block}article,aside{padding:12px}.grid{gap:10px;margin-top:10px}.brand{font-size:11px}#pos{min-width:72px}.track{padding:7px 0}.track input{width:75%}}
 </style>
-<header><div><div><div class="brand"><a href="./" aria-label="返回选曲列表">‹ 选曲</a> RIDE THE CYCLONE</div><label class="songnav">切换歌曲<select id="song" aria-label="切换歌曲"><option value="fall.html">Fall Fair Suite</option><option value="world.html">What the World Needs</option><option value="noel.html">Noel’s Lament</option><option value="awesome.html" selected>This Song Is Awesome</option><option value="talia.html">Talia</option><option value="space.html">Space Age Bachelor Man</option></select></label><h1>This Song Is Awesome</h1><small>清华大学音乐剧社　·　全曲练习　 /　50 小节　 /　v0.9</small></div>
-<svg viewBox="0 0 160 120" fill="none" stroke="currentColor"><circle cx="80" cy="52" r="45"/><circle cx="80" cy="52" r="39"/><g id="wheel"></g><path d="M54 112L80 52 106 112M24 112H136M38 102L47 93M119 94l9 9"/><circle cx="80" cy="52" r="6" fill="currentColor"/></svg></div></header><style>
+<header><div><div><div class="brand"><a href="./" aria-label="返回选曲列表">‹ 选曲</a>Ride the Cyclone</div><label class="songnav"><select id="song" aria-label="切换歌曲"><option value="fall.html">Fall Fair Suite</option><option value="world.html">What the World Needs</option><option value="noel.html">Noel’s Lament</option><option value="awesome.html" selected>This Song Is Awesome</option><option value="talia.html">Talia</option><option value="space.html">Space Age Bachelor Man</option></select></label></div></div></header>
+<style>
  header>div>div{position:relative;flex:1;min-width:0}
  .brand a{display:inline-flex;align-items:center;min-height:44px;padding-right:12px;color:inherit;font:600 15px system-ui;letter-spacing:0;text-decoration:none}.brand a:hover{text-decoration:underline}.brand a:focus-visible{outline:2px solid}.brand{min-height:20px}@media(max-width:1060px){header .songnav{margin-top:0}}
  .songnav{position:absolute;right:12px;top:0;display:flex;align-items:center;gap:10px;font-size:13px;color:#f3ca87}
@@ -97,6 +97,44 @@ summary{padding:11px 0}details{margin:5px 0 0;border-top:1px solid #e9ebe6}
 @media(max-width:355px){#settings label[for=quick]{display:none}#modes button{font-size:12px}.rangeRow{gap:4px}}
 @media(max-height:500px) and (orientation:landscape){#bar{position:static}aside{position:static;max-height:none}}
 </style>
+<style>
+body{background:#f7f6f5;color:#34323d;font-family:"Segoe UI",system-ui,sans-serif}
+header{background:#393844;color:#f2ebec}
+header>div{padding-block:5px 14px}
+.brand{justify-content:space-between;font:14px "Segoe UI",sans-serif;color:#d4cdda;letter-spacing:0}
+.brand a{font-weight:400;font-size:14px}
+.songnav{position:relative;display:inline-flex;margin:0;top:auto;right:auto;max-width:100%}
+#song{appearance:none;max-width:100%;width:100%;padding:0 27px 0 0;border:0;border-radius:0;color:inherit;background:transparent;font:400 clamp(22px,7.2vw,39px)/1.35 Georgia,"Times New Roman",serif;letter-spacing:-.04em}
+#song option{color:#393844;font:16px "Segoe UI",sans-serif}
+.songnav:after{content:"";position:absolute;width:8px;height:8px;right:6px;top:42%;transform:rotate(45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0;pointer-events:none}
+header .songnav{color:inherit}
+main{padding-top:0}
+#bar{background:#f7f6f5;box-shadow:none;border:0;border-bottom:1px solid #dedce0;border-radius:0;padding-top:0}
+button,select{background:transparent;border-color:#dedce0;border-radius:4px}
+button:hover,select:hover{border-color:#605c71}
+button.on,#play{background:#605c71;border-color:#605c71;color:white}
+input{accent-color:#605c71}
+#bar button:not(#play),#bar select{border-color:transparent}
+#bar button:hover:not(#play),#bar select:hover{background:#eae8ed}
+#modes{background:transparent;border-bottom:1px solid #dedce0;gap:0;padding:0;border-radius:0}
+#modes button{font-weight:400;border-radius:0;min-height:48px;border-bottom:2px solid transparent}
+#bar #modes .on{font-weight:650;color:#393844;background:none;border-bottom:2px solid #393844;box-shadow:none}
+#modes svg{display:none}
+#settings label,.volume{font-weight:400}
+.transport{border-top:0;padding-top:0}
+#brief,small,.muted,#hint,.line .tag{color:#686372}
+#state{background:#efedf1;color:#484454;border-radius:3px}
+#rolesBox{color:#34323d!important;border-radius:6px!important}
+aside,article{border-radius:0;border-color:#e5e3e6}
+.line button{background:white;color:#494654;font-weight:500;border-radius:0;border-bottom:2px solid transparent}
+.line button.on{color:#393844;background:white;border-bottom-color:#605c71;font-weight:bold}
+.cursor{background:#605c71;box-shadow:0 0 0 2px #605c7114}
+.cursor:before{border-top-color:#605c71}
+.shade{background:#605c7110}
+:focus-visible{outline:2px solid #81799a;outline-offset:1px}
+@media(max-width:920px){main{padding:0}aside,article{border:none}.grid{gap:6px;margin-top:6px}#bar{padding-inline:3vw}#modes button{font-size:14px}header>div{padding:5px 6vw 14px}}
+@media(max-width:370px){#bar{padding-inline:5px}}
+</style>
 <dialog id="rolesBox" style="width:min(360px,92vw);border:none;border-radius:16px;padding:18px;color:#17483e"><form method="dialog"><button style="float:right;min-height:44px">关闭</button></form><b id="rolesTitle"></b><p id="rolesText" style="clear:both;line-height:1.6"></p><div id="rolesPicks" style="display:flex;gap:6px;flex-wrap:wrap"></div></dialog><main><div class="bar" id="bar">
 <div id="modes" role="group" aria-label="练习模式"></div>
 <div id="settings">
@@ -137,7 +175,6 @@ const backingShifts={"0.5":["AAAgAdgAEAGUABgAnP+8AEAAxP/kAGgA7P8MAZAAFACY/7gAPAD
 
 const hz=24000
 
-$('wheel').innerHTML=Array.from({length:12},(_,i)=>'<g transform="rotate('+i*30+' 80 52)"><path d="M80 52V7"/><circle cx="80" cy="7" r="3.5" fill="#123e37"/></g>').join('')
 
 const names=['Ocean','Jane Doe','Constance','Noel','Ricky','Mischa','简化钢琴','节拍器']
 const colors=['#b64e34','#267869','#267869','#267869','#515ea3','#515ea3','#87632a','#56645d']
