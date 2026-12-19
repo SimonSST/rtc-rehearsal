@@ -183,6 +183,134 @@ const defaults=[85,63,63,63,70,70,0,0],levels=defaults.slice()
 
 let backingNode=null,cache=new Map(),slowTrack=null
 // Decode once per source and resolution. Slow versions use the backing WSOLA grid.
+// Byte offsets of whole MPEG frames. A leading guard warms the MP3 bit reservoir.
+const ranges=[{"duration":134.0952380952381,"blocks":[[222271,347239,0,299],[324671,470119,245,348],[447551,592999,539,348],[570431,715879,833,348],[693311,838759,1127,348],[816191,961639,1421,348],[939071,1084519,1715,348],[1061951,1207399,2009,348],[1184831,1330279,2303,348],[1307711,1453159,2597,348],[1430591,1576039,2891,348],[1553471,1698919,3185,348],[1676351,1821799,3479,348],[1799231,1944679,3773,348],[1922111,2067559,4067,348],[2044991,2190439,4361,348],[2167871,2313319,4655,348],[2290751,2368490,4949,186]],"size":2368491},{"duration":134.0952380952381,"blocks":[[461,125429,0,299],[102861,248309,245,348],[225741,371189,539,348],[348621,494069,833,348],[471501,616949,1127,348],[594381,739829,1421,348],[717261,862709,1715,348],[840141,985589,2009,348],[963021,1108469,2303,348],[1085901,1231349,2597,348],[1208781,1354229,2891,348],[1331661,1477109,3185,348],[1454541,1599989,3479,348],[1577421,1722869,3773,348],[1700301,1845749,4067,348],[1823181,1968629,4361,348],[1946061,2091509,4655,348],[2068941,2146680,4949,186]],"size":2146681}],blockTime=7.68,clips=new Map(),scheduled=new Set()
+let edge=Infinity,fetching=false,fullOnly=false
+const rawBlocks=new Map(),requestsInFlight=new Map()
+let entire=null
+function readBlock(id,n){
+ const k=id+'/'+n
+ if(rawBlocks.has(k)){
+  const data=rawBlocks.get(k)
+  rawBlocks.delete(k);rawBlocks.set(k,data)
+  return Promise.resolve(data)
+ }
+ if(requestsInFlight.has(k))return requestsInFlight.get(k).job
+ const entry={controller:new AbortController(),token:run}
+ const [start,end]=ranges[id].blocks[n]
+ const timeout=setTimeout(()=>entry.controller.abort(),15000)
+ entry.job=(async()=>{
+  const r=await fetch(recordings[id],{signal:entry.controller.signal,headers:{Range:'bytes='+start+'-'+end}})
+  if(r.status===200){
+   // A proxy may ignore Range. Reuse its response for the original full-track player.
+   if(!entire||entire.id!==id)entire={id,response:r}
+   else await r.body?.cancel()
+   throw Error('range unsupported')
+  }
+  if(r.status!==206||r.headers.get('content-range')!=='bytes '+start+'-'+end+'/'+ranges[id].size){
+   await r.body?.cancel();throw Error('invalid range')
+  }
+  const data=await r.arrayBuffer()
+  if(data.byteLength!==end-start+1)throw Error('short range')
+  rawBlocks.set(k,data)
+  if(rawBlocks.size>12)rawBlocks.delete(rawBlocks.keys().next().value)
+  return data
+ })().finally(()=>{
+  clearTimeout(timeout)
+  if(requestsInFlight.get(k)===entry)requestsInFlight.delete(k)
+ })
+ requestsInFlight.set(k,entry)
+ return entry.job
+}
+function clearQueue(){
+ // A seek or a speed change may want the same range in this same turn.
+ Promise.resolve().then(()=>{
+  for(const [k,r] of requestsInFlight)if(r.token!==run){
+   requestsInFlight.delete(k)
+   for(const key of clips.keys())if(key.startsWith(k+'/'))clips.delete(key)
+   r.controller.abort()
+  }
+ })
+ for(const node of scheduled){node.stop();node.disconnect()}
+ scheduled.clear();edge=Infinity;fetching=false;backingNode=null
+ $('msg').textContent=''
+}
+function clip(id,n,rate){
+ const key=[id,n,rate].join('/')
+ const pending=requestsInFlight.get(id+'/'+n)
+ if(pending)pending.token=run
+ if(clips.has(key)){const v=clips.get(key);clips.delete(key);clips.set(key,v);return v}
+ const job=(async()=>{
+  const [,,first,count]=ranges[id].blocks[n]
+  const raw=(await readBlock(id,n)).slice(0)
+  const sr=rate===1?44100:hz
+  let decoded=await new OfflineAudioContext(2,1,44100).decodeAudioData(raw)
+  if(decoded.length!==count*1152)throw Error('unexpected frame count')
+  if(rate!==1){
+   const countIn=Math.min(decoded.length-1105,Math.round(ranges[id].duration*44100)-first*1152)
+   const offline=new OfflineAudioContext(decoded.numberOfChannels,Math.floor(countIn*hz/44100),hz)
+   const source=offline.createBufferSource()
+   source.buffer=offline.createBuffer(decoded.numberOfChannels,countIn,44100)
+   for(let c=0;c<decoded.numberOfChannels;c++)
+    source.buffer.copyToChannel(decoded.getChannelData(c).subarray(1105,1105+countIn),c)
+   source.connect(offline.destination);source.start()
+   decoded=await offline.startRendering()
+  }
+  const begin=n*blockTime,finish=Math.min((n+1)*blockTime,ranges[id].duration)
+  const from=Math.round(begin*sr/rate),to=Math.round(finish*sr/rate)
+  const out=ctx.createBuffer(decoded.numberOfChannels,to-from,sr)
+  const offset=Math.round(first*1152*sr/44100)-(rate===1?1105:0)
+  const shift=rate===1?null:new Int16Array(bytes(backingShifts[String(rate)][id]).buffer)
+  for(let c=0;c<decoded.numberOfChannels;c++){
+   const src=decoded.getChannelData(c),dest=out.getChannelData(c)
+   if(rate===1)dest.set(src.subarray(from-offset,to-offset))
+   else for(let k=Math.floor(from/576);k*576<to;k++){
+    const d=k*576,at=Math.round(d*rate)+shift[k]-offset
+    const prev=k?Math.round((d-576)*rate)+shift[k-1]+576-offset:-offset
+    for(let j=Math.max(0,from-d);j<Math.min(576,to-d);j++){
+     const a=src[prev+j]||0,b=src[at+j]||0
+     dest[d+j-from]=a+(b-a)*fade[j]
+    }
+   }
+  }
+  return {begin:from/sr*rate,finish:to/sr*rate,out}
+ })()
+ clips.set(key,job)
+ if(clips.size>6)clips.delete(clips.keys().next().value)
+ job.catch(()=>{if(clips.get(key)===job)clips.delete(key)})
+ return job
+}
+function place(part){
+ const node=ctx.createBufferSource()
+ node.buffer=part.out;node.connect(recordingGain)
+ node.start(base+Math.max(0,part.begin-origin)/speed,Math.max(0,origin-part.begin)/speed)
+ scheduled.add(node)
+ node.onended=()=>{scheduled.delete(node);node.disconnect()}
+ backingNode=node;edge=part.finish
+}
+function pump(now){
+ if(edge===Infinity||edge>=media.duration-.0001||loop&&edge>=sec(B())-.0001)return false
+ const id=trackId(),n=Math.round(edge/blockTime),token=run
+ if(!fetching&&edge-now<5*speed){
+  fetching=true
+  clip(id,n,speed).then(part=>{
+   if(token!==run)return
+   fetching=false
+   if(nowSec()>edge-.03){const q=Math.min(edge,nowSec());go(tick(q),q);return}
+   place(part)
+  }).catch(()=>{
+   if(token!==run)return
+   fullOnly=true
+   const q=Math.min(edge,nowSec());go(tick(q),q)
+  })
+ }
+ if(edge-now<.08*speed){
+  const q=Math.min(edge,now)
+  go(tick(q),q);return true
+ }
+ return false
+}
+
 function loadTrack(id,slow){
  const key=id+':'+slow
  if(cache.has(key))return cache.get(key)
@@ -193,7 +321,8 @@ function loadTrack(id,slow){
   const src=recordings[id]
   let data
   if(src.endsWith('.mp3')){
-   const response=await fetch(src)
+   const response=entire?.id===id?entire.response:await fetch(src)
+   if(entire?.id===id)entire=null
    if(!response.ok)throw Error(src)
    data=await response.arrayBuffer()
   }else data=bytes(src).buffer
@@ -454,6 +583,7 @@ let base=0,tail=0,preparing=false
 function schedule(){
  if(!playing||preparing)return
  let now=nowSec()
+ if(pump(now))return
  if(loop&&now>=sec(B())-.005){go(A());return}
  if(!loop&&now>=(media?media.duration:sec(400))-.005){pause();tail=0;x=400;draw();return}
  while(nextEvent<audioEvents.length&&audioEvents[nextEvent][1]<now+.13){
@@ -464,7 +594,7 @@ function pause(){
  if(playing){x=tick(nowSec());tail=nowSec()}
  preparing=false
  run++;playing=false;clearInterval(timer);cancelAnimationFrame(frame)
- if(backingNode){backingNode.stop();backingNode.disconnect();backingNode=null}
+ clearQueue()
  media=null
  for(let s of live)s.stop()
  live.clear();$('play').textContent='▶'
@@ -481,23 +611,29 @@ async function go(t,fromTail=0){
  const id=trackId(),token=run
  origin=fromTail||(t===0&&!loop?0:sec(t))
  $('msg').textContent='';$('play').textContent='Ⅱ';playing=true;preparing=true
- const notice=setTimeout(()=>{if(token===run&&preparing)$('msg').textContent='正在准备同步音轨…'},250)
+ const notice=setTimeout(()=>{if(token===run&&preparing)$('msg').textContent=fullOnly?'正在加载完整音轨…':'正在加载所选片段…'},250)
  try{
   if(speed===1){slowTrack=null;cache.delete('0:true');cache.delete('1:true')}
-  const input=id<2?await loadTrack(id,speed!==1):null
+  let parts=[]
+  if(id<2&&!fullOnly){
+   const n=Math.min(ranges[id].blocks.length-1,Math.floor(origin/blockTime))
+   const pending=[clip(id,n,speed)]
+   if((!loop||(n+1)*blockTime<sec(B()))&&(n+1)*blockTime-origin<1.4*speed&&n+1<ranges[id].blocks.length)pending.push(clip(id,n+1,speed))
+   try{parts=await Promise.all(pending)}
+   catch(e){if(token!==run)return;fullOnly=true;console.warn(e.message)}
+  }
   if(token!==run)return
-  media=input
-  const track=input?backingBuffer(input,id,speed):null
+  if(id<2&&fullOnly){
+   const input=await loadTrack(id,speed!==1)
+   if(token!==run)return
+   parts=[{out:backingBuffer(input,id,speed),begin:0,finish:input.duration}]
+  }
+  media=id<2?ranges[id]:null
   nextEvent=0
   while(nextEvent<audioEvents.length&&audioEvents[nextEvent][2]<=origin)nextEvent++
   // One audio timeline for backing, score and synthesized notes.
   base=ctx.currentTime+.035
-  if(track){
-   backingNode=ctx.createBufferSource()
-   backingNode.buffer=track
-   backingNode.connect(recordingGain)
-   backingNode.start(base,origin/speed)
-  }
+  for(const part of parts)place(part)
   preparing=false
   $('msg').textContent=''
   schedule()
