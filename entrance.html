@@ -157,7 +157,7 @@ aside,article{border-radius:0;border-color:#e5e3e6}
 <div class="row"><button id="all">合成合唱</button><button id="reset">重置本模式</button></div>
 <p class="muted" id="mixHelp"></p><div id="mix"></div></details>
 <details><summary>如何跟练？</summary><p>选歌和角色后，点谱面开始。「听原唱」播放完整录音。「合成音」按谱面示范所选角色的音高和节奏，取消「加入伴奏」即可单听。「跟伴奏」播放消音伴奏，适合自己唱。</p>
-<p>「下句」按角色 / 谱线找下一次入口，提前两拍。高级混音可加简化钢琴和节拍器，或在「合成音」中独听、调节各声部。切换模式或角色会重置混音。切到后台会暂停。</p><p>简化钢琴提供和声提示，未记谱的对白留空。未逐人标注的分音和独立提示可在「角色 / 谱线」末尾选听。「合成合唱」包含这些谱线。</p></details><details><summary>声部分配与例外</summary><p>P/V #5，印刷页 29–34。独白仅随原唱播放，合成音保留唱段。第 20 小节起男声按带 8 的高音谱号低八度。</p><p><b>第 1–3 小节</b>　三拍子前奏。台本 #18 没有逐句列唱词，按 P/V #5 及专辑第 4 轨练习。</p><p><b>第 4–19 小节</b>　第 4 小节第 3 拍起标 ALL (loco)，按全员同一实音处理。未写 Jane 退出，是否随唱请导演确认。</p><p><b>第 20–28 小节</b>　20 首拍结束齐唱，第 3 拍起 GIRLS 同唱。Jane 转独白，女声按 Ocean、Constance。男声上 Ricky，下 Noel、Mischa。</p><p><b>第 29–36 小节</b>　Ah 延续 20 的组别。33 起女声还原 E。36 第 3 拍接 Oo，男声上音已改变。</p><p><b>第 37–44 小节</b>　Jane 继续独白。男声延续 20 的排列，音高与第一遍不同。女声继续同唱。</p><p><b>第 45–48 小节</b>　Jane 唱 Why，Ocean、Constance 唱 Ah。男声重标 GUYS，未逐人署名，点「分配」选上、下线。</p><p><b>第 49–52 小节</b>　Jane 从 E5 到 G5，女声 E4。男声仍按两条谱线选听。</p><p><b>第 53–56 小节</b>　Jane 唱 F5，女声 F4，男声双音保持至第 56 小节延长记号。末尾留有停顿。</p></details></aside>
+<p>打开曲目默认使用「合成音」并加入伴奏。若记住的角色在本曲没有声部，先选本曲默认角色。<br>「下句」按角色 / 谱线找下一次入口，提前两拍。高级混音可加简化钢琴和节拍器，或在「合成音」中独听、调节各声部。切换模式或角色会重置混音。切到后台会暂停。</p><p>简化钢琴提供和声提示，未记谱的对白留空。未逐人标注的分音和独立提示可在「角色 / 谱线」末尾选听。「合成合唱」包含这些谱线。</p></details><details><summary>声部分配与例外</summary><p>P/V #5，印刷页 29–34。独白仅随原唱播放，合成音保留唱段。第 20 小节起男声按带 8 的高音谱号低八度。</p><p><b>第 1–3 小节</b>　三拍子前奏。台本 #18 没有逐句列唱词，按 P/V #5 及专辑第 4 轨练习。</p><p><b>第 4–19 小节</b>　第 4 小节第 3 拍起标 ALL (loco)，按全员同一实音处理。未写 Jane 退出，是否随唱请导演确认。</p><p><b>第 20–28 小节</b>　20 首拍结束齐唱，第 3 拍起 GIRLS 同唱。Jane 转独白，女声按 Ocean、Constance。男声上 Ricky，下 Noel、Mischa。</p><p><b>第 29–36 小节</b>　Ah 延续 20 的组别。33 起女声还原 E。36 第 3 拍接 Oo，男声上音已改变。</p><p><b>第 37–44 小节</b>　Jane 继续独白。男声延续 20 的排列，音高与第一遍不同。女声继续同唱。</p><p><b>第 45–48 小节</b>　Jane 唱 Why，Ocean、Constance 唱 Ah。男声重标 GUYS，未逐人署名，点「分配」选上、下线。</p><p><b>第 49–52 小节</b>　Jane 从 E5 到 G5，女声 E4。男声仍按两条谱线选听。</p><p><b>第 53–56 小节</b>　Jane 唱 F5，女声 F4，男声双音保持至第 56 小节延长记号。末尾留有停顿。</p></details></aside>
 <article><div class="row"><h2>人声谱 <small>　P/V · 29–34</small></h2><small>点谱即播 · 点小节号定位 · 空格暂停</small></div>
 <div id="hint">第 4 小节末齐唱，20 末分部，45 起 Jane 独唱 Why，伴唱继续。点「分配」选男声谱线。</div>
 <div id="paper"></div><footer class="muted">Jacob Richmond & Brooke Maxwell　·　P/V #5（2021-09-17 修订）<br>排练版　·　World Premiere Cast Recording / UVR5　·　录音与谱面存在唱词和即兴差异</footer></article></div></main>
@@ -513,8 +513,8 @@ function allocation(){
   $('allocation').append(row)
  }
 }
-let priorMix=null,mode='cast',role=1,custom=false
-try{const saved=localStorage.getItem('wwn-role');if(names.slice(0,6).includes(saved))role=names.indexOf(saved)}catch{}
+let priorMix=null,mode='pitch',role=1,custom=false
+try{const saved=localStorage.getItem('wwn-role');if(names.slice(0,6).includes(saved)&&activeParts.has(names.indexOf(saved)))role=names.indexOf(saved)}catch{}
 const practice=()=>mode==='pitch'
 const trackId=()=>mode==='cast'?0:practice()&&!$('with').checked?2:1
 const voices=()=>practice()
@@ -625,7 +625,6 @@ names.forEach((n,i)=>{
 })
 $('all').onclick=()=>{priorMix=null;custom=true;solo=-1;for(const i of partIDs)levels[i]=defaults[i];mix()}
 $('reset').onclick=preset
-preset()
 
 // Map score positions to shared recording seconds. The two files start at the same sample.
 const knots=[[0,0],[8,0.5515384615384615],[24,1.474615],[48,2.859231],[72,4.243846],[96,5.628462],[120,7.013077],[144,8.397692],[168,9.782308],[192,11.166923],[216,12.551538],[240,13.936154],[264,15.320769],[288,16.705385],[312,18.09],[336,19.474615],[360,20.859231],[384,22.243846],[408,23.628462],[432,25.013077],[456,26.397692],[480,27.782308],[504,29.166923],[528,30.551538],[552,31.936154],[576,33.320769],[600,34.705385],[624,36.09],[648,37.474615],[672,38.859231],[696,40.243846],[720,41.628462],[744,43.013077],[768,44.397692],[792,45.782308],[816,47.166923],[840,48.551538],[864,49.936154],[888,51.320769],[912,52.705385],[936,54.09],[960,55.474615],[984,56.859231],[1008,58.243846],[1032,59.628462],[1056,61.013077],[1080,62.397692],[1104,63.782308],[1128,65.166923],[1152,66.551538],[1176,67.936154],[1200,69.320769],[1224,70.705385],[1248,72.09],[1272,73.474615],[1296,74.859231],[1320,76.243846],[1344,79.18]]
@@ -860,5 +859,6 @@ function draw(force=false){
  $('s'+i).lastChild.style.left=pct(p)
  if(playing)frame=requestAnimationFrame(()=>draw())
 }
+preset()
 draw()
 </script></html>

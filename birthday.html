@@ -157,7 +157,7 @@ aside,article{border-radius:0;border-color:#e5e3e6}
 <div class="row"><button id="all">合成合唱</button><button id="reset">重置本模式</button></div>
 <p class="muted" id="mixHelp"></p><div id="mix"></div></details>
 <details><summary>如何跟练？</summary><p>选歌和角色后，点谱面开始。「听原唱」播放完整录音。「合成音」按谱面示范所选角色的音高和节奏，取消「加入伴奏」即可单听。「跟伴奏」播放消音伴奏，适合自己唱。</p>
-<p>「下句」按角色 / 谱线找下一次入口，提前两拍。高级混音可加简化钢琴和节拍器，或在「合成音」中独听、调节各声部。切换模式或角色会重置混音。切到后台会暂停。</p><p>简化钢琴提供和声提示，未记谱的对白留空。本曲 Jane 不唱。</p></details><details><summary>声部分配与例外</summary><p>P/V #17，第 143–144 页，3/4 拍。第 19 小节起为对白配乐，原声未收录该段。② 表示录音第二遍。原声有变奏与额外和声，合成音按原谱单旋律、原谱八度示范，未另分男女八度。原谱的加速、渐慢跟随录音实际速度。</p><p><b>第 1–2 小节</b>　前奏。原声先有对白和器乐引子，前两小节按数拍前的节奏近似定位。</p><p><b>第 3–10 小节</b>　Ocean 数拍、领唱。台本提示大家渐次加入，未逐人标进拍，合成音按 P/V 从第 11 小节集体进入。</p><p><b>第 11–18 小节</b>　ALL (−Jane) 齐唱。第 15–18 小节同一谱表、乐句连续，沿用第 11 小节分配。第 17–18 小节连音只起一次。</p><p><b>②·3–18</b>　录音第二遍，重复 P/V 第 3–18 小节供跟练。原谱未单列这一遍，仍按第 3–10 小节 Ocean、第 11–18 小节除 Jane 外齐唱示范，不推定录音中加唱者和额外和声。</p></details></aside>
+<p>打开曲目默认使用「合成音」并加入伴奏。若记住的角色在本曲没有声部，先选本曲默认角色。<br>「下句」按角色 / 谱线找下一次入口，提前两拍。高级混音可加简化钢琴和节拍器，或在「合成音」中独听、调节各声部。切换模式或角色会重置混音。切到后台会暂停。</p><p>简化钢琴提供和声提示，未记谱的对白留空。本曲 Jane 不唱。</p></details><details><summary>声部分配与例外</summary><p>P/V #17，第 143–144 页，3/4 拍。第 19 小节起为对白配乐，原声未收录该段。② 表示录音第二遍。原声有变奏与额外和声，合成音按原谱单旋律、原谱八度示范，未另分男女八度。原谱的加速、渐慢跟随录音实际速度。</p><p><b>第 1–2 小节</b>　前奏。原声先有对白和器乐引子，前两小节按数拍前的节奏近似定位。</p><p><b>第 3–10 小节</b>　Ocean 数拍、领唱。台本提示大家渐次加入，未逐人标进拍，合成音按 P/V 从第 11 小节集体进入。</p><p><b>第 11–18 小节</b>　ALL (−Jane) 齐唱。第 15–18 小节同一谱表、乐句连续，沿用第 11 小节分配。第 17–18 小节连音只起一次。</p><p><b>②·3–18</b>　录音第二遍，重复 P/V 第 3–18 小节供跟练。原谱未单列这一遍，仍按第 3–10 小节 Ocean、第 11–18 小节除 Jane 外齐唱示范，不推定录音中加唱者和额外和声。</p></details></aside>
 <article><div class="row"><h2>人声谱 <small>　P/V · 143–144</small></h2><small>点谱即播 · 点小节号定位 · 空格暂停</small></div>
 <div id="hint">Ocean 第 3 小节数拍，第 11 小节除 Jane 外齐唱。② 为录音第二遍，沿用原谱小节号。原声开头有对白，点第 3 小节可直接练唱。</div>
 <div id="paper"></div><footer class="muted">Jacob Richmond & Brooke Maxwell　·　P/V #17（2021-09-22 修订）<br>排练版　·　World Premiere Cast Recording / UVR5　·　第二遍复用原谱旋律</footer></article></div></main>
@@ -514,8 +514,8 @@ function allocation(){
   $('allocation').append(row)
  }
 }
-let priorMix=null,mode='cast',role=0,custom=false
-try{const saved=localStorage.getItem('wwn-role');if(names.slice(0,6).includes(saved))role=names.indexOf(saved)}catch{}
+let priorMix=null,mode='pitch',role=0,custom=false
+try{const saved=localStorage.getItem('wwn-role');if(names.slice(0,6).includes(saved)&&activeParts.has(names.indexOf(saved)))role=names.indexOf(saved)}catch{}
 const practice=()=>mode==='pitch'
 const trackId=()=>mode==='cast'?0:practice()&&!$('with').checked?2:1
 const voices=()=>practice()
@@ -626,7 +626,6 @@ names.forEach((n,i)=>{
 })
 $('all').onclick=()=>{priorMix=null;custom=true;solo=-1;for(const i of partIDs)levels[i]=defaults[i];mix()}
 $('reset').onclick=preset
-preset()
 
 // Map score positions to shared recording seconds. The two files start at the same sample.
 const knots=[[0,7.93],[6,8.975],[12,10.035],[18,11.095],[24,12.155],[30,13.255],[36,14.26],[42,15.335],[48,16.39],[54,17.45],[60,18.51],[66,19.555],[72,20.625],[78,21.685],[84,22.75],[90,23.8],[96,24.875],[102,25.895],[108,26.925],[114,27.975],[120,28.975],[126,29.975],[132,30.975],[138,31.975],[144,32.975],[150,33.975],[156,34.955],[162,35.955],[168,36.94],[174,37.955],[180,38.94],[186,39.935],[192,40.935],[198,41.955],[204,42.94]]
@@ -858,5 +857,6 @@ function draw(force=false){
  $('s'+i).lastChild.style.left=pct(p)
  if(playing)frame=requestAnimationFrame(()=>draw())
 }
+preset()
 draw()
 </script></html>

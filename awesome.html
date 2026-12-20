@@ -157,7 +157,7 @@ aside,article{border-radius:0;border-color:#e5e3e6}
 <div class="row"><button id="all">合成合唱</button><button id="reset">重置本模式</button></div>
 <p class="muted" id="mixHelp"></p><div id="mix"></div></details>
 <details><summary>如何跟练？</summary><p>选歌和角色后，点谱面开始。「听原唱」播放完整录音。「合成音」按谱面示范所选角色的音高和节奏，取消「加入伴奏」即可单听。「跟伴奏」播放消音伴奏，适合自己唱。</p>
-<p>「下句」按角色 / 谱线找下一次入口，提前两拍。高级混音可加简化钢琴和节拍器，或在「合成音」中独听、调节各声部。切换模式或角色会重置混音。切到后台会暂停。</p><p>简化钢琴提供和声提示，未记谱的对白留空。</p></details><details><summary>声部分配与例外</summary><p>This Song Is Awesome · P/V #13，印刷页 79–86</p><p></p><p><b>第 4–50 小节</b>　Mischa 主唱。Constance 在第 8、20、31 末至 32、36 小节应答，Ricky 在第 19、23、35、39 小节应答。标 ALL 的 Ho 全员齐喊。叉头用短音提示。第 8 小节按 P/V 和高中版的低八度谱号示范，比第 20、36 小节低八度，演唱音区待确认。</p></details></aside>
+<p>打开曲目默认使用「合成音」并加入伴奏。若记住的角色在本曲没有声部，先选本曲默认角色。<br>「下句」按角色 / 谱线找下一次入口，提前两拍。高级混音可加简化钢琴和节拍器，或在「合成音」中独听、调节各声部。切换模式或角色会重置混音。切到后台会暂停。</p><p>简化钢琴提供和声提示，未记谱的对白留空。</p></details><details><summary>声部分配与例外</summary><p>This Song Is Awesome · P/V #13，印刷页 79–86</p><p></p><p><b>第 4–50 小节</b>　Mischa 主唱。Constance 在第 8、20、31 末至 32、36 小节应答，Ricky 在第 19、23、35、39 小节应答。标 ALL 的 Ho 为齐喊。第 41 小节末 Mischa 同时有主唱，他的示范保留主唱，其他人提示齐喊。叉头用短音提示。第 8 小节按 P/V 和高中版的低八度谱号示范，比第 20、36 小节低八度，演唱音区待确认。</p></details></aside>
 <article><div class="row"><h2>人声谱 <small>　P/V · 79–86</small></h2><small>点谱即播 · 点小节号定位 · 空格暂停</small></div>
 <div id="hint">叉头说唱用短音提示节奏。点谱定位至八分音符。调整起止小节即开启循环，点选范围外的位置可退出。窄屏可横滑看谱。</div>
 <div id="paper"></div><footer class="muted">Jacob Richmond & Brooke Maxwell　·　P/V #13（2021-09-20 修订）<br>内部试练 v0.9　·　World Premiere Cast Recording / UVR5　·　录音与谱面存在唱词和即兴差异</footer></article></div></main>
@@ -448,7 +448,7 @@ for(let [m,title] of parts)$('section').add(new Option(m+' · '+title,m))
 for(let n=1;n<=50;n++)for(let k of ['start','end'])$(k).add(new Option(n,n))
 $('end').value=8
 
-const assignments=[[4,50,"Mischa 主唱。Constance 在第 8、20、31 末至 32、36 小节应答，Ricky 在第 19、23、35、39 小节应答。标 ALL 的 Ho 全员齐喊。叉头用短音提示。第 8 小节按 P/V 和高中版的低八度谱号示范，比第 20、36 小节低八度，演唱音区待确认。"]]
+const assignments=[[4,50,"Mischa 主唱。Constance 在第 8、20、31 末至 32、36 小节应答，Ricky 在第 19、23、35、39 小节应答。标 ALL 的 Ho 为齐喊。第 41 小节末 Mischa 同时有主唱，他的示范保留主唱，其他人提示齐喊。叉头用短音提示。第 8 小节按 P/V 和高中版的低八度谱号示范，比第 20、36 小节低八度，演唱音区待确认。"]]
 const additional=[]
 const isPart=i=>i!==6&&i!==7
 names.slice(0,6).forEach((v,i)=>$('quick').add(new Option(v,i)))
@@ -514,8 +514,8 @@ function allocation(){
   $('allocation').append(row)
  }
 }
-let priorMix=null,mode='cast',role=5,custom=false
-try{const saved=localStorage.getItem('wwn-role');if(names.slice(0,6).includes(saved))role=names.indexOf(saved)}catch{}
+let priorMix=null,mode='pitch',role=5,custom=false
+try{const saved=localStorage.getItem('wwn-role');if(names.slice(0,6).includes(saved)&&activeParts.has(names.indexOf(saved)))role=names.indexOf(saved)}catch{}
 const practice=()=>mode==='pitch'
 const trackId=()=>mode==='cast'?0:practice()&&!$('with').checked?2:1
 const voices=()=>practice()
@@ -626,7 +626,6 @@ names.forEach((n,i)=>{
 })
 $('all').onclick=()=>{priorMix=null;custom=true;solo=-1;for(const i of partIDs)levels[i]=defaults[i];mix()}
 $('reset').onclick=preset
-preset()
 
 // Map score positions to shared recording seconds. The two files start at the same sample.
 const knots=[[0,0.0],[8,2.6666666666666665],[16,5.333333333333333],[24,8.0],[32,10.666666666666666],[40,13.333333333333334],[48,16.0],[56,18.666666666666668],[64,21.333333333333332],[72,24.0],[80,26.666666666666668],[88,29.333333333333332],[96,32.0],[104,34.666666666666664],[112,37.333333333333336],[120,40.0],[128,42.666666666666664],[136,45.333333333333336],[144,48.0],[152,50.666666666666664],[160,53.333333333333336],[168,56.0],[176,58.666666666666664],[184,61.333333333333336],[192,64.0],[200,66.66666666666667],[208,69.33333333333333],[216,72.0],[224,74.66666666666667],[232,77.33333333333333],[240,80.0],[248,82.66666666666667],[256,85.33333333333333],[264,88.0],[272,90.66666666666667],[280,93.33333333333333],[288,96.0],[296,98.66666666666667],[304,101.33333333333333],[312,104.0],[320,106.66666666666667],[328,109.33333333333333],[336,112.0],[344,114.66666666666667],[352,117.33333333333333],[360,120.0],[368,122.66666666666667],[376,125.33333333333333],[384,128.0],[392,130.66666666666666],[400,134.09525]]
@@ -858,5 +857,6 @@ function draw(force=false){
  $('s'+i).lastChild.style.left=pct(p)
  if(playing)frame=requestAnimationFrame(()=>draw())
 }
+preset()
 draw()
 </script></html>

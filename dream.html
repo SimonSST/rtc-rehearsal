@@ -157,7 +157,7 @@ aside,article{border-radius:0;border-color:#e5e3e6}
 <div class="row"><button id="all">合成合唱</button><button id="reset">重置本模式</button></div>
 <p class="muted" id="mixHelp"></p><div id="mix"></div></details>
 <details><summary>如何跟练？</summary><p>选歌和角色后，点谱面开始。「听原唱」播放完整录音。「合成音」按谱面示范所选角色的音高和节奏，取消「加入伴奏」即可单听。「跟伴奏」播放消音伴奏，适合自己唱。</p>
-<p>「下句」按角色 / 谱线找下一次入口，提前两拍。高级混音可加简化钢琴和节拍器，或在「合成音」中独听、调节各声部。切换模式或角色会重置混音。切到后台会暂停。</p><p>简化钢琴提供和声提示，未记谱的对白留空。未逐人标注的分音和独立提示可在「角色 / 谱线」末尾选听。「合成合唱」包含这些谱线。</p></details><details><summary>声部分配与例外</summary><p>P/V #1，印刷页 1–2。台本 #1 标 Jane 预录。专辑前段没有对应唱谱，从钢琴弱起开始。</p><p><b>弱起–4</b>　钢琴弱起和前奏。录音从专辑第 1 轨约 47.43 秒开始。</p><p><b>5–12</b>　Jane 在第 5 小节第 3 拍后半进入。台本标 TRACKED，按预录处理。</p><p><b>13–14</b>　Jane 在 ends 上渐慢，谱面先还原 F，再到 G 和升 F。</p></details></aside>
+<p>打开曲目默认使用「合成音」并加入伴奏。若记住的角色在本曲没有声部，先选本曲默认角色。<br>「下句」按角色 / 谱线找下一次入口，提前两拍。高级混音可加简化钢琴和节拍器，或在「合成音」中独听、调节各声部。切换模式或角色会重置混音。切到后台会暂停。</p><p>简化钢琴提供和声提示，未记谱的对白留空。未逐人标注的分音和独立提示可在「角色 / 谱线」末尾选听。「合成合唱」包含这些谱线。</p></details><details><summary>声部分配与例外</summary><p>P/V #1，印刷页 1–2。台本 #1 标 Jane 预录。专辑前段没有对应唱谱，从钢琴弱起开始。</p><p><b>弱起–4</b>　钢琴弱起和前奏。录音从专辑第 1 轨约 47.43 秒开始。</p><p><b>5–12</b>　Jane 在第 5 小节第 3 拍后半进入。台本标 TRACKED，按预录处理。</p><p><b>13–14</b>　Jane 在 ends 上渐慢，谱面先还原 F，再到 G 和升 F。</p></details></aside>
 <article><div class="row"><h2>人声谱 <small>　P/V · 1–2</small></h2><small>点谱即播 · 点小节号定位 · 空格暂停</small></div>
 <div id="hint">Jane 预录独唱 · 第 5 小节末进入，第 13 小节起渐慢。</div>
 <div id="paper"></div><footer class="muted">Jacob Richmond & Brooke Maxwell　·　P/V #1（2021-09-20 修订）<br>排练版　·　World Premiere Cast Recording / UVR5　·　录音与谱面存在唱词和即兴差异</footer></article></div></main>
@@ -514,8 +514,8 @@ function allocation(){
   $('allocation').append(row)
  }
 }
-let priorMix=null,mode='cast',role=1,custom=false
-try{const saved=localStorage.getItem('wwn-role');if(names.slice(0,6).includes(saved))role=names.indexOf(saved)}catch{}
+let priorMix=null,mode='pitch',role=1,custom=false
+try{const saved=localStorage.getItem('wwn-role');if(names.slice(0,6).includes(saved)&&activeParts.has(names.indexOf(saved)))role=names.indexOf(saved)}catch{}
 const practice=()=>mode==='pitch'
 const trackId=()=>mode==='cast'?0:practice()&&!$('with').checked?2:1
 const voices=()=>practice()
@@ -626,7 +626,6 @@ names.forEach((n,i)=>{
 })
 $('all').onclick=()=>{priorMix=null;custom=true;solo=-1;for(const i of partIDs)levels[i]=defaults[i];mix()}
 $('reset').onclick=preset
-preset()
 
 // Map score positions to shared recording seconds. The two files start at the same sample.
 const knots=[[0,0],[24,0.86],[48,3.52667],[72,6.19333],[96,8.86],[120,11.52667],[144,14.19333],[168,16.86],[192,19.52667],[216,22.19333],[240,24.86],[264,27.52667],[288,30.19333],[312,32.86],[324,34.18],[336,35.62],[360,39.9]]
@@ -861,5 +860,6 @@ function draw(force=false){
  $('s'+i).lastChild.style.left=pct(p)
  if(playing)frame=requestAnimationFrame(()=>draw())
 }
+preset()
 draw()
 </script></html>
