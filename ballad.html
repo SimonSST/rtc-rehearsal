@@ -188,37 +188,123 @@ const ranges=[{"duration":299.6999546485261,"blocks":[[218344,343312,0,299],[320
 let edge=Infinity,fetching=false,fullOnly=false
 const rawBlocks=new Map(),requestsInFlight=new Map()
 let entire=null
-function readBlock(id,n){
- const k=id+'/'+n
- if(rawBlocks.has(k)){
-  const data=rawBlocks.get(k)
-  rawBlocks.delete(k);rawBlocks.set(k,data)
-  return Promise.resolve(data)
+// Compressed audio only. The transport never waits for a write or an upgrade.
+const audioVersions=["a52a9b64105ea94a91b957c4", "db176f60ef744859b1768dd7"], cacheLimit=50000000
+let library=null
+try{
+ const open=indexedDB.open('rtc-compressed-v1',1)
+ open.onupgradeneeded=()=>{for(const name of ['bytes','usage'])open.result.createObjectStore(name)}
+ open.onsuccess=()=>{
+  library=open.result
+  library.onversionchange=()=>{open.result.close();library=null}
  }
- if(requestsInFlight.has(k))return requestsInFlight.get(k).job
- const entry={controller:new AbortController(),token:run}
- const [start,end]=ranges[id].blocks[n]
- const timeout=setTimeout(()=>entry.controller.abort(),15000)
- entry.job=(async()=>{
-  const r=await fetch(recordings[id],{signal:entry.controller.signal,headers:{Range:'bytes='+start+'-'+end}})
+}catch{}
+function localBlock(key){
+ return new Promise(resolve=>{
+  if(!library)return resolve()
+  const timeout=setTimeout(resolve,45)
+  try{
+   const req=library.transaction('bytes').objectStore('bytes').get(key)
+   req.onsuccess=()=>{
+    clearTimeout(timeout)
+    resolve(req.result)
+    if(req.result)try{
+     const store=library.transaction('usage','readwrite').objectStore('usage')
+     store.get(key).onsuccess=e=>{
+      const row=e.target.result
+      if(row)store.put({...row,at:Date.now()},key)
+     }
+    }catch{}
+   }
+   req.onerror=()=>resolve()
+  }catch{resolve()}
+ })
+}
+function saveBlock(key,data){
+ if(!library)return
+ try{
+  const tx=library.transaction(['bytes','usage'],'readwrite')
+  const usage=tx.objectStore('usage'),store=tx.objectStore('bytes')
+  store.put(data,key)
+  usage.put({key,at:Date.now(),size:data.byteLength},key)
+  usage.getAll().onsuccess=e=>{
+   const rows=e.target.result
+   let total=rows.reduce((n,r)=>n+r.size,0)
+   if(total<=cacheLimit)return
+   for(const row of rows.sort((a,b)=>a.at-b.at)){
+    usage.delete(row.key);store.delete(row.key)
+    if((total-=row.size)<=cacheLimit)break
+   }
+  }
+ }catch{}
+}
+let cooldown=0,backgroundCount=0
+const networkError=()=>Object.assign(Error('audio range unavailable'),{network:true})
+function readBlock(id,n,background=false){
+ const k=id+'/'+n
+ if(rawBlocks.has(k))return Promise.resolve(rawBlocks.get(k))
+ const active=requestsInFlight.get(k)
+ if(active){
+  if(!background){active.token=run;active.background=false}
+  return active.job
+ }
+ if(!background)for(const [other,r] of requestsInFlight){
+  if(r.background){requestsInFlight.delete(other);r.controller.abort()}
+ }
+ const entry={controller:new AbortController(),token:run,background}
+ const signal=entry.controller.signal
+ const blocks=ranges[id].blocks,[start,end]=blocks[n]
+ const key=audioVersions[id]+':'+start+'-'+end
+ const check=()=>{if(signal.aborted)throw networkError()}
+ async function download(){
+  check()
+  // Reuse overlapping MP3 frames without changing decoder input or timestamps.
+  const left=rawBlocks.get(id+'/'+(n-1)),right=rawBlocks.get(id+'/'+(n+1))
+  const a=left?blocks[n-1][1]+1:start,b=right?blocks[n+1][0]-1:end
+  if(a>end)return left.slice(left.byteLength-(end-start+1))
+  const begin=performance.now()
+  const r=await fetch(recordings[id],{signal,headers:{Range:'bytes='+a+'-'+b},priority:entry.background?'low':'high'})
   if(r.status===200){
-   // A proxy may ignore Range. Reuse its response for the original full-track player.
+   if(entry.background){await r.body?.cancel();throw networkError()}
    if(!entire||entire.id!==id)entire={id,response:r}
    else await r.body?.cancel()
    throw Error('range unsupported')
   }
-  if(r.status!==206||r.headers.get('content-range')!=='bytes '+start+'-'+end+'/'+ranges[id].size){
-   await r.body?.cancel();throw Error('invalid range')
+  if(r.status!==206||r.headers.get('content-range')!=='bytes '+a+'-'+b+'/'+ranges[id].size){
+   await r.body?.cancel();throw networkError()
   }
-  const data=await r.arrayBuffer()
-  if(data.byteLength!==end-start+1)throw Error('short range')
-  rawBlocks.set(k,data)
-  if(rawBlocks.size>12)rawBlocks.delete(rawBlocks.keys().next().value)
-  return data
- })().finally(()=>{
-  clearTimeout(timeout)
-  if(requestsInFlight.get(k)===entry)requestsInFlight.delete(k)
- })
+  const bytes=await r.arrayBuffer()
+  if(bytes.byteLength!==b-a+1)throw networkError()
+  if(performance.now()-begin>1250)cooldown=Date.now()+30000
+  if(!left&&!right)return bytes
+  const data=new Uint8Array(end-start+1)
+  if(left)data.set(new Uint8Array(left,left.byteLength-(a-start)))
+  data.set(new Uint8Array(bytes),a-start)
+  if(right)data.set(new Uint8Array(right,0,end-b),b-start+1)
+  return data.buffer
+ }
+ entry.job=(async()=>{
+  const saved=await localBlock(key)
+  check()
+  if(saved?.byteLength===end-start+1){rawBlocks.set(k,saved);return saved}
+  if(entry.background)backgroundCount++
+  const timeout=setTimeout(()=>entry.controller.abort(),12000)
+  try{
+   for(let attempt=0;;attempt++){
+    try{
+     const data=await download()
+     check()
+     rawBlocks.set(k,data)
+     saveBlock(key,data)
+     return data
+    }catch(e){
+     if(e.message==='range unsupported')throw e
+     if(!signal.aborted)cooldown=Date.now()+30000
+     if(signal.aborted||entry.background||attempt)throw networkError()
+    }
+   }
+  }finally{clearTimeout(timeout)}
+ })().finally(()=>{if(requestsInFlight.get(k)===entry)requestsInFlight.delete(k)})
  requestsInFlight.set(k,entry)
  return entry.job
 }
@@ -238,7 +324,7 @@ function clearQueue(){
 function clip(id,n,rate){
  const key=[id,n,rate].join('/')
  const pending=requestsInFlight.get(id+'/'+n)
- if(pending)pending.token=run
+ if(pending){pending.token=run;pending.background=false}
  if(clips.has(key)){const v=clips.get(key);clips.delete(key);clips.set(key,v);return v}
  const job=(async()=>{
   const [,,first,count]=ranges[id].blocks[n]
@@ -276,7 +362,10 @@ function clip(id,n,rate){
   return {begin:from/sr*rate,finish:to/sr*rate,out}
  })()
  clips.set(key,job)
- if(clips.size>6)clips.delete(clips.keys().next().value)
+ if(clips.size>6){
+  const pin=loop?[id,Math.floor(sec(A())/blockTime),rate].join('/'):''
+  clips.delete([...clips.keys()].find(k=>k!==pin))
+ }
  job.catch(()=>{if(clips.get(key)===job)clips.delete(key)})
  return job
 }
@@ -298,8 +387,9 @@ function pump(now){
    fetching=false
    if(nowSec()>edge-.03){const q=Math.min(edge,nowSec());go(tick(q),q);return}
    place(part)
-  }).catch(()=>{
+  }).catch(e=>{
    if(token!==run)return
+   if(e.network){pause();$('msg').textContent='音轨加载失败，请重试';return}
    fullOnly=true
    const q=Math.min(edge,nowSec());go(tick(q),q)
   })
@@ -596,6 +686,7 @@ function schedule(){
  }
 }
 function pause(){
+ clearInterval(warmTimer);clearTimeout(scrollTimer);visibleCue=-1
  if(playing){x=tick(nowSec());tail=nowSec()}
  preparing=false
  run++;playing=false;clearInterval(timer);cancelAnimationFrame(frame)
@@ -625,7 +716,7 @@ async function go(t,fromTail=0){
    const pending=[clip(id,n,speed)]
    if((!loop||(n+1)*blockTime<sec(B()))&&(n+1)*blockTime-origin<1.4*speed&&n+1<ranges[id].blocks.length)pending.push(clip(id,n+1,speed))
    try{parts=await Promise.all(pending)}
-   catch(e){if(token!==run)return;fullOnly=true;console.warn(e.message)}
+   catch(e){if(token!==run)return;if(e.network)throw e;fullOnly=true;console.warn(e.message)}
   }
   if(token!==run)return
   if(id<2&&fullOnly){
@@ -642,7 +733,9 @@ async function go(t,fromTail=0){
   preparing=false
   $('msg').textContent=''
   schedule()
-  if(token===run){timer=setInterval(schedule,22);draw(true)}
+  if(token===run){timer=setInterval(schedule,22);draw(true)
+   if(media&&!fullOnly){if(lastTrack>=0&&id!==lastTrack)switchUntil=Date.now()+20000
+    lastTrack=id;warmTimer=setInterval(warmOne,1500)}}
  }catch(e){
   if(token!==run)return
   pause()
@@ -656,7 +749,7 @@ $('song').onchange=()=>{
  pause()
  location.assign(new URL(target,location.href))
 }
-window.addEventListener('pagehide',pause)
+window.addEventListener('pagehide',()=>{pause();rawBlocks.clear();clips.clear();cache.clear();slowTrack=null})
 window.addEventListener('pageshow',()=>{$('song').value='ballad.html'})
 function jump(t,autoplay=playing){
  pause();tail=0;x=t
@@ -673,7 +766,55 @@ function setLoop(v){loop=v;$('loop').classList.toggle('on',v);if(v)jump(A());els
 $('loop').onclick=()=>setLoop(!loop)
 $('start').onchange=()=>{if(A()>=B())$('end').value=$('start').value;setLoop(true)}
 $('end').onchange=()=>{if(B()<=A())$('start').value=$('end').value;setLoop(true)}
-$('next').onclick=()=>{
+// One optional read at a time. No decoding, audio clock changes or scroll polling.
+let warmTimer,practiceTime=0,visibleCue=-1,scrollTimer,manualUntil=0
+let lastTrack=-1,switchUntil=0
+for(const name of ['touchmove','wheel'])window.addEventListener(name,()=>{
+ manualUntil=Date.now()+1200
+},{passive:true})
+window.addEventListener('scroll',()=>{
+ if(!playing||Date.now()>manualUntil)return
+ clearTimeout(scrollTimer)
+ scrollTimer=setTimeout(()=>{
+  if(!playing||document.hidden)return
+  const sheet=document.elementFromPoint(innerWidth/2,innerHeight*.62)?.closest('.line')?.querySelector('.sheet')
+  if(sheet)visibleCue=sec(offsets[Number(sheet.id.slice(1))]*24)
+ },500)
+},{passive:true})
+function warmOne(){
+ if(!playing||preparing||!media||fullOnly||document.hidden||trackId()>1)return
+ practiceTime+=1.5
+ const net=navigator.connection
+ if(practiceTime<3||requestsInFlight.size||fetching||Date.now()<cooldown||
+    net?.saveData||/2g|3g/.test(net?.effectiveType)||navigator.onLine===false)return
+ if(backgroundCount>=3&&(practiceTime<24||net?.type==='cellular'))return
+ const id=trackId(),now=nowSec(),cur=Math.floor(now/blockTime)
+ const first=loop?Math.floor(sec(A())/blockTime):0
+ const last=loop?Math.min(media.blocks.length-1,Math.ceil(sec(B())/blockTime)-1):media.blocks.length-1
+ const missing=(n,i=id)=>n>=first&&n<=last&&!rawBlocks.has(i+'/'+n)
+ const warm=(n,i=id)=>readBlock(i,n,true).catch(()=>{})
+ if(loop&&missing(first))return warm(first)
+ if(missing(cur+1))return warm(cur+1)
+ if(visibleCue>=0){
+  const n=Math.floor(visibleCue/blockTime);visibleCue=-1
+  if(missing(n))return warm(n)
+ }
+ if(Date.now()<switchUntil&&missing(cur,1-id))return warm(cur,1-id)
+ if(!loop){
+  const next=nextCue()
+  if(next!=null){
+   const n=Math.floor(sec(next)/blockTime)
+   if(missing(n))return warm(n)
+  }
+ }
+ if(missing(cur+2))return warm(cur+2)
+ if(practiceTime>=24)for(let d=1;d<=last-first;d++){
+  if(missing(cur-d))return warm(cur-d)
+  if(missing(cur+d))return warm(cur+d)
+ }
+}
+$('next').onclick=()=>{const cue=nextCue();if(cue!=null)jump(cue,true)}
+function nextCue(){
  let ends=Array(names.length).fill(-10),ts=[]
  for(let [i,t,l] of events)if(i===role){
  const m=Math.floor(t/24)+1
@@ -683,7 +824,7 @@ $('next').onclick=()=>{
  }
  if(!ts.length)return
  const lead=t=>48/meter(1+Math.floor(t/24))
- let target=ts.find(t=>t>x+lead(t)+.1)??ts[0];jump(Math.max(0,target-lead(target)),true)
+ let target=ts.find(t=>t>x+lead(t)+.1)??ts[0];return Math.max(0,target-lead(target))
 }
 
 const pct=v=>(v-26)/5.58+'%'
