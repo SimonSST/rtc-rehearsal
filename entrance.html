@@ -79,7 +79,7 @@ summary{padding:11px 0}details{margin:5px 0 0;border-top:1px solid #e9ebe6}
  aside{max-height:none;overflow:visible}.rangeRow{justify-content:flex-start;gap:9px}
  #modes button{font-size:14px}#brief{display:none}
  #bar{padding:8px}#settings{margin:4px 0}.transport{padding-top:5px}
- #loop{margin-right:auto}#quick{font-size:16px}#seek{min-width:24px}
+ #quick{font-size:16px}#seek{min-width:24px}
 }
 @media(max-width:650px){
  main{padding:6px}header>div{padding:12px 14px}
@@ -143,14 +143,13 @@ aside,article{border-radius:0;border-color:#e5e3e6}
 <label id="withLabel" hidden><input type="checkbox" id="with" checked>加入伴奏</label>
 <span id="brief"></span></div>
 <div class="transport">
-<button id="back" title="回到开头或循环起点">Ⅰ◀</button><button id="play" aria-label="播放或暂停">▶</button><span id="pos"></span>
+<button id="back" title="回到开头">Ⅰ◀</button><button id="play" aria-label="播放或暂停">▶</button><span id="pos"></span>
 <input type="range" id="seek" min="0" max="1344" step=".05" value="0" aria-label="播放位置"><span id="clock"></span>
 <select id="speed" aria-label="速度"><option value="0.5" >0.5×</option><option value="0.65" >0.65×</option><option value="0.75" >0.75×</option><option value="0.85" >0.85×</option><option value="0.95" >0.95×</option><option value="1" selected>1×</option><option value="1.1" >1.1×</option></select>
 </div><span id="msg" role="status"></span></div>
 <div class="grid"><aside>
 <div class="rangeRow"><select id="section" aria-label="乐段跳转"></select>
 <label id="followLabel"><input id="follow" type="checkbox" checked> 跟谱</label></div>
-<div class="rangeRow"><button id="loop">↻ 循环</button><select id="start" aria-label="起始小节"></select>至<select id="end" aria-label="结束小节"></select></div>
 <div id="state"></div><div id="allocation" style="font-size:13px;line-height:1.55;color:#605c71;overflow-wrap:anywhere"></div>
 <label class="volume" id="volume"><span id="volName">原唱音量</span><input id="vol" type="range" min="0" max="100" value="74"><output id="percent"></output></label>
 <details id="advanced"><summary>高级混音 <span id="custom"></span></summary>
@@ -363,8 +362,7 @@ function clip(id,n,rate){
  })()
  clips.set(key,job)
  if(clips.size>6){
-  const pin=loop?[id,Math.floor(sec(A())/blockTime),rate].join('/'):''
-  clips.delete([...clips.keys()].find(k=>k!==pin))
+  clips.delete(clips.keys().next().value)
  }
  job.catch(()=>{if(clips.get(key)===job)clips.delete(key)})
  return job
@@ -378,7 +376,7 @@ function place(part){
  backingNode=node;edge=part.finish
 }
 function pump(now){
- if(edge===Infinity||edge>=media.duration-.0001||loop&&edge>=sec(B())-.0001)return false
+ if(edge===Infinity||edge>=media.duration-.0001)return false
  const id=trackId(),n=Math.round(edge/blockTime),token=run
  if(!fetching&&edge-now<5*speed){
   fetching=true
@@ -442,11 +440,9 @@ function backingBuffer(input,id,rate){
  slowTrack={id,rate,buffer}
  return buffer
 }
-let solo=-1,ctx,buses=[],playing=false,x=0,loop=false,frame,timer,origin=0,run=0,media=null,nextEvent=0,live=new Set(),last=-1
+let solo=-1,ctx,buses=[],playing=false,x=0,frame,timer,origin=0,run=0,media=null,nextEvent=0,live=new Set(),last=-1
 
 for(let [m,title] of parts)$('section').add(new Option(m+' · '+title,m))
-for(let n=1;n<=56;n++)for(let k of ['start','end'])$(k).add(new Option(n,n))
-$('end').value=8
 
 const assignments=[[1,3,"三拍子前奏。台本 #18 没有逐句列唱词，按 P/V #5 及专辑第 4 轨练习。"],[4,19,"第 4 小节第 3 拍起标 ALL (loco)，按全员同一实音处理。未写 Jane 退出，是否随唱请导演确认。"],[20,28,"20 首拍结束齐唱，第 3 拍起 GIRLS 同唱。Jane 转独白，女声按 Ocean、Constance。男声上 Ricky，下 Noel、Mischa。"],[29,36,"Ah 延续 20 的组别。33 起女声还原 E。36 第 3 拍接 Oo，男声上音已改变。"],[37,44,"Jane 继续独白。男声延续 20 的排列，音高与第一遍不同。女声继续同唱。"],[45,48,"Jane 唱 Why，Ocean、Constance 唱 Ah。男声重标 GUYS，未逐人署名，点「分配」选上、下线。"],[49,52,"Jane 从 E5 到 G5，女声 E4。男声仍按两条谱线选听。"],[53,56,"Jane 唱 F5，女声 F4，男声双音保持至第 56 小节延长记号。末尾留有停顿。"]]
 const additional=["男声 · 上","男声 · 下"]
@@ -635,7 +631,6 @@ function interp(v,k){
 function sec(t){return interp(t,0)}
 function tick(s){return Math.max(0,Math.min(1344,interp(s,1)))}
 let speed=1,recordingGain,voiceWave
-const A=()=> (+$('start').value-1)*24,B=()=> +$('end').value*24
 const audioEvents=events.map(([i,t,l,p])=>[i,sec(t),sec(t+l),p,t])
 const unisons=new Map()
 for(let [i,t,l,p] of events)if(isPart(i)){let id=t+':'+p;unisons.set(id,1+(unisons.get(id)||0))}
@@ -672,10 +667,9 @@ function schedule(){
  if(!playing||preparing)return
  let now=nowSec()
  if(pump(now))return
- if(loop&&now>=sec(B())-.005){go(A());return}
- if(!loop&&now>=(media?media.duration:sec(1344))-.005){pause();tail=0;x=1344;draw();return}
+ if(now>=(media?media.duration:sec(1344))-.005){pause();tail=0;x=1344;draw();return}
  while(nextEvent<audioEvents.length&&audioEvents[nextEvent][1]<now+.13){
- let ev=audioEvents[nextEvent++];if(!loop||ev[4]<B())tone(ev,now)
+ let ev=audioEvents[nextEvent++];tone(ev,now)
  }
 }
 function pause(){
@@ -694,11 +688,10 @@ document.addEventListener('visibilitychange',()=>{
 })
 async function go(t,fromTail=0){
  pause();init();ctx.resume()
- if(loop&&(t<A()||t>=B()))t=A()
  if(t>=1344&&!fromTail)t=0
  x=t;tail=0;speed=+$('speed').value
  const id=trackId(),token=run
- origin=fromTail||(t===0&&!loop?0:sec(t))
+ origin=fromTail||(t===0?0:sec(t))
  $('msg').textContent='';$('play').textContent='Ⅱ';playing=true;preparing=true
  const notice=setTimeout(()=>{if(token===run&&preparing)$('msg').textContent=fullOnly?'正在加载完整音轨…':'正在加载所选片段…'},250)
  try{
@@ -707,7 +700,7 @@ async function go(t,fromTail=0){
   if(id<2&&!fullOnly){
    const n=Math.min(ranges[id].blocks.length-1,Math.floor(origin/blockTime))
    const pending=[clip(id,n,speed)]
-   if((!loop||(n+1)*blockTime<sec(B()))&&(n+1)*blockTime-origin<1.4*speed&&n+1<ranges[id].blocks.length)pending.push(clip(id,n+1,speed))
+   if((n+1)*blockTime-origin<1.4*speed&&n+1<ranges[id].blocks.length)pending.push(clip(id,n+1,speed))
    try{parts=await Promise.all(pending)}
    catch(e){if(token!==run)return;if(e.network)throw e;fullOnly=true;console.warn(e.message)}
   }
@@ -746,19 +739,14 @@ window.addEventListener('pagehide',()=>{pause();rawBlocks.clear();clips.clear();
 window.addEventListener('pageshow',()=>{$('song').value='entrance.html'})
 function jump(t,autoplay=playing){
  pause();tail=0;x=t
- if(loop&&(x<A()||x>=B())){loop=false;$('loop').classList.remove('on')}
  if(autoplay)go(t);else draw(true)
 }
 $('play').onclick=()=>playing?pause():go(x,x===1344&&tail>sec(1344)&&tail<82.8?tail:0)
-$('back').onclick=()=>jump(loop?A():0)
+$('back').onclick=()=>jump(0)
 $('seek').onchange=e=>jump(+e.target.value)
 $('speed').onchange=restart
 $('section').onchange=e=>jump((+e.target.value-1)*24)
 document.onkeydown=e=>{if(e.code==='Space'&&!e.target.closest('button,select,input,summary')){e.preventDefault();$('play').click()}}
-function setLoop(v){loop=v;$('loop').classList.toggle('on',v);if(v)jump(A());else restart()}
-$('loop').onclick=()=>setLoop(!loop)
-$('start').onchange=()=>{if(A()>=B())$('end').value=$('start').value;setLoop(true)}
-$('end').onchange=()=>{if(B()<=A())$('start').value=$('end').value;setLoop(true)}
 // One optional read at a time. No decoding, audio clock changes or scroll polling.
 let warmTimer,practiceTime=0,visibleCue=-1,scrollTimer,manualUntil=0
 let lastTrack=-1,switchUntil=0
@@ -782,26 +770,22 @@ function warmOne(){
     net?.saveData||/2g|3g/.test(net?.effectiveType)||navigator.onLine===false)return
  if(backgroundCount>=3&&(practiceTime<24||net?.type==='cellular'))return
  const id=trackId(),now=nowSec(),cur=Math.floor(now/blockTime)
- const first=loop?Math.floor(sec(A())/blockTime):0
- const last=loop?Math.min(media.blocks.length-1,Math.ceil(sec(B())/blockTime)-1):media.blocks.length-1
- const missing=(n,i=id)=>n>=first&&n<=last&&!rawBlocks.has(i+'/'+n)
+ const last=media.blocks.length-1
+ const missing=(n,i=id)=>n>=0&&n<=last&&!rawBlocks.has(i+'/'+n)
  const warm=(n,i=id)=>readBlock(i,n,true).catch(()=>{})
- if(loop&&missing(first))return warm(first)
  if(missing(cur+1))return warm(cur+1)
  if(visibleCue>=0){
   const n=Math.floor(visibleCue/blockTime);visibleCue=-1
   if(missing(n))return warm(n)
  }
  if(Date.now()<switchUntil&&missing(cur,1-id))return warm(cur,1-id)
- if(!loop){
-  const next=nextCue()
-  if(next!=null){
-   const n=Math.floor(sec(next)/blockTime)
-   if(missing(n))return warm(n)
-  }
+ const next=nextCue()
+ if(next!=null){
+  const n=Math.floor(sec(next)/blockTime)
+  if(missing(n))return warm(n)
  }
  if(missing(cur+2))return warm(cur+2)
- if(practiceTime>=24)for(let d=1;d<=last-first;d++){
+ if(practiceTime>=24)for(let d=1;d<=last;d++){
   if(missing(cur-d))return warm(cur-d)
   if(missing(cur+d))return warm(cur+d)
  }

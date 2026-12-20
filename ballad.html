@@ -79,7 +79,7 @@ summary{padding:11px 0}details{margin:5px 0 0;border-top:1px solid #e9ebe6}
  aside{max-height:none;overflow:visible}.rangeRow{justify-content:flex-start;gap:9px}
  #modes button{font-size:14px}#brief{display:none}
  #bar{padding:8px}#settings{margin:4px 0}.transport{padding-top:5px}
- #loop{margin-right:auto}#quick{font-size:16px}#seek{min-width:24px}
+ #quick{font-size:16px}#seek{min-width:24px}
 }
 @media(max-width:650px){
  main{padding:6px}header>div{padding:12px 14px}
@@ -143,14 +143,13 @@ aside,article{border-radius:0;border-color:#e5e3e6}
 <label id="withLabel" hidden><input type="checkbox" id="with" checked>加入伴奏</label>
 <span id="brief"></span></div>
 <div class="transport">
-<button id="back" title="回到开头或循环起点">Ⅰ◀</button><button id="play" aria-label="播放或暂停">▶</button><span id="pos"></span>
+<button id="back" title="回到开头">Ⅰ◀</button><button id="play" aria-label="播放或暂停">▶</button><span id="pos"></span>
 <input type="range" id="seek" min="0" max="3768" step=".05" value="0" aria-label="播放位置"><span id="clock"></span>
 <select id="speed" aria-label="速度"><option value="0.5" >0.5×</option><option value="0.65" >0.65×</option><option value="0.75" >0.75×</option><option value="0.85" >0.85×</option><option value="0.95" >0.95×</option><option value="1" selected>1×</option><option value="1.1" >1.1×</option></select>
 </div><span id="msg" role="status"></span></div>
 <div class="grid"><aside>
 <div class="rangeRow"><select id="section" aria-label="乐段跳转"></select>
 <label id="followLabel"><input id="follow" type="checkbox" checked> 跟谱</label></div>
-<div class="rangeRow"><button id="loop">↻ 循环</button><select id="start" aria-label="起始小节"></select>至<select id="end" aria-label="结束小节"></select></div>
 <div id="state"></div><div id="allocation" style="font-size:13px;line-height:1.55;color:#605c71;overflow-wrap:anywhere"></div>
 <label class="volume" id="volume"><span id="volName">原唱音量</span><input id="vol" type="range" min="0" max="100" value="74"><output id="percent"></output></label>
 <details id="advanced"><summary>高级混音 <span id="custom"></span></summary>
@@ -363,8 +362,7 @@ function clip(id,n,rate){
  })()
  clips.set(key,job)
  if(clips.size>6){
-  const pin=loop?[id,Math.floor(sec(A())/blockTime),rate].join('/'):''
-  clips.delete([...clips.keys()].find(k=>k!==pin))
+  clips.delete(clips.keys().next().value)
  }
  job.catch(()=>{if(clips.get(key)===job)clips.delete(key)})
  return job
@@ -378,7 +376,7 @@ function place(part){
  backingNode=node;edge=part.finish
 }
 function pump(now){
- if(edge===Infinity||edge>=media.duration-.0001||loop&&edge>=sec(B())-.0001)return false
+ if(edge===Infinity||edge>=media.duration-.0001)return false
  const id=trackId(),n=Math.round(edge/blockTime),token=run
  if(!fetching&&edge-now<5*speed){
   fetching=true
@@ -442,11 +440,9 @@ function backingBuffer(input,id,rate){
  slowTrack={id,rate,buffer}
  return buffer
 }
-let solo=-1,ctx,buses=[],playing=false,x=0,loop=false,frame,timer,origin=0,run=0,media=null,nextEvent=0,live=new Set(),last=-1
+let solo=-1,ctx,buses=[],playing=false,x=0,frame,timer,origin=0,run=0,media=null,nextEvent=0,live=new Set(),last=-1
 
 for(let [m,title] of parts)$('section').add(new Option(m+' · '+title,m))
-for(let n=1;n<=157;n++)for(let k of ['start','end'])$(k).add(new Option(n,n))
-$('end').value=8
 
 const assignments=[[1,19,"Jane 独唱，第 4 小节第 3 拍起。"],[20,28,"Jane 主唱。21 起男声上 Ricky，下 Noel、Mischa。伴唱高音谱表按默认顺序 Ocean 上、Constance 下。"],[29,35,"29 起男声上 Ricky、Noel，下 Mischa。单音同唱，32 起分音。伴唱高音谱表从 34 分音。"],[36,38,"Jane 第 36 小节末接 Ah。男声转三音，按默认顺序从上到下为 Ricky、Noel、Mischa。"],[39,43,"Jane 半音下行。第 39 小节首音承接上一小节连线。"],[44,60,"Jane 独唱。60 末弱起 Who I。"],[61,68,"Bup 重现。男声未重署，上一段男声已变三音，此处二音单列。Jane 第 66–68 小节与第一遍不同。"],[69,78,"Oo 至 Ah。女声 Ocean 上、Constance 下。男声二音选谱线，76 末起三音依次为 Ricky、Noel、Mischa。78 第 3 拍伴唱休止。"],[79,83,"Jane 第二次半音下行，第 79 小节首音延续前一小节。"],[84,89,"器乐过门。第 87 小节延长，88 转 4/4 摇摆节奏。"],[90,93,"Jane 先摇摆，92 改平分。92 末伴唱齐进，93 女声上 Ocean、下 Constance，男声上 Ricky、下 Noel 和 Mischa。"],[94,99,"Jane 独唱。96、98 注意三连音，98 起渐慢。"],[100,101,"Doe 延长。印刷谱从 100 跳至 102，101 仅标记同一谱格后半段器乐过渡。"],[102,109,"Jane 从 103 进入。104、106 女声上 Ocean、下 Constance，男声上 Ricky、下 Noel 和 Mischa。台本此段有删节。"],[110,115,"110–111 同组各唱一线，112、114 沿用 104–106 同一句型及分组。"],[116,121,"Jane 独唱。120 转 G 小调，Ah 后半有两个十六分音符，121 接琶音。"],[122,129,"Jane 主唱。124 末至 125 的答句女声 Ocean 上、Constance 下，男声二部选谱线。"],[130,137,"Jane 与伴唱交替。Ocean、Constance 在 133 同唱，134 分开。男声二部选谱线，135 齐唱，136 再分。"],[138,145,"Jane 第 142 小节弱起花腔，第 144–145 小节下滑。伴唱 140–141 各一线，142、144 各两音。"],[146,152,"Jane 独唱。147 起大幅渐慢，151 为 2/4，152 回 4/4，延长后换气。"],[153,155,"Jane 持续 G5。154 起男声上 Ricky，下 Noel、Mischa。高音伴唱 Ocean 与 Constance 同唱，分音时 Ocean 在上。"],[156,156,"care? 沿用 154 的男声分组。第 3 拍 Jane! 改为上 Ricky、Noel，下 Mischa。"],[157,157,"首拍后伴唱 Doe! 依次由 Ocean、Constance、Ricky、Noel、Mischa 演唱。"]]
 const additional=["男声 · 上","男声 · 下"]
@@ -635,7 +631,6 @@ function interp(v,k){
 function sec(t){return interp(t,0)}
 function tick(s){return Math.max(0,Math.min(3768,interp(s,1)))}
 let speed=1,recordingGain,voiceWave
-const A=()=> (+$('start').value-1)*24,B=()=> +$('end').value*24
 const audioEvents=events.map(([i,t,l,p])=>[i,sec(t),sec(t+l),p,t])
 const staffCounts=new Map(),unisons=new Map()
 for(const [i,t,l,p] of events)if(isPart(i)){
@@ -692,10 +687,9 @@ function schedule(){
  if(!playing||preparing)return
  let now=nowSec()
  if(pump(now))return
- if(loop&&now>=sec(B())-.005){go(A());return}
- if(!loop&&now>=(media?media.duration:sec(3768))-.005){pause();tail=0;x=3768;draw();return}
+ if(now>=(media?media.duration:sec(3768))-.005){pause();tail=0;x=3768;draw();return}
  while(nextEvent<audioEvents.length&&audioEvents[nextEvent][1]<now+.13){
- let ev=audioEvents[nextEvent++];if(!loop||ev[4]<B())tone(ev,now)
+ let ev=audioEvents[nextEvent++];tone(ev,now)
  }
 }
 function pause(){
@@ -714,11 +708,10 @@ document.addEventListener('visibilitychange',()=>{
 })
 async function go(t,fromTail=0){
  pause();init();ctx.resume()
- if(loop&&(t<A()||t>=B()))t=A()
  if(t>=3768&&!fromTail)t=0
  x=t;tail=0;speed=+$('speed').value
  const id=trackId(),token=run
- origin=fromTail||(t===0&&!loop?0:sec(t))
+ origin=fromTail||(t===0?0:sec(t))
  $('msg').textContent='';$('play').textContent='Ⅱ';playing=true;preparing=true
  const notice=setTimeout(()=>{if(token===run&&preparing)$('msg').textContent=fullOnly?'正在加载完整音轨…':'正在加载所选片段…'},250)
  try{
@@ -727,7 +720,7 @@ async function go(t,fromTail=0){
   if(id<2&&!fullOnly){
    const n=Math.min(ranges[id].blocks.length-1,Math.floor(origin/blockTime))
    const pending=[clip(id,n,speed)]
-   if((!loop||(n+1)*blockTime<sec(B()))&&(n+1)*blockTime-origin<1.4*speed&&n+1<ranges[id].blocks.length)pending.push(clip(id,n+1,speed))
+   if((n+1)*blockTime-origin<1.4*speed&&n+1<ranges[id].blocks.length)pending.push(clip(id,n+1,speed))
    try{parts=await Promise.all(pending)}
    catch(e){if(token!==run)return;if(e.network)throw e;fullOnly=true;console.warn(e.message)}
   }
@@ -766,19 +759,14 @@ window.addEventListener('pagehide',()=>{pause();rawBlocks.clear();clips.clear();
 window.addEventListener('pageshow',()=>{$('song').value='ballad.html'})
 function jump(t,autoplay=playing){
  pause();tail=0;x=t
- if(loop&&(x<A()||x>=B())){loop=false;$('loop').classList.remove('on')}
  if(autoplay)go(t);else draw(true)
 }
 $('play').onclick=()=>playing?pause():go(x,x===3768&&tail>sec(3768)&&tail<299.7?tail:0)
-$('back').onclick=()=>jump(loop?A():0)
+$('back').onclick=()=>jump(0)
 $('seek').onchange=e=>jump(+e.target.value)
 $('speed').onchange=restart
 $('section').onchange=e=>jump((+e.target.value-1)*24)
 document.onkeydown=e=>{if(e.code==='Space'&&!e.target.closest('button,select,input,summary')){e.preventDefault();$('play').click()}}
-function setLoop(v){loop=v;$('loop').classList.toggle('on',v);if(v)jump(A());else restart()}
-$('loop').onclick=()=>setLoop(!loop)
-$('start').onchange=()=>{if(A()>=B())$('end').value=$('start').value;setLoop(true)}
-$('end').onchange=()=>{if(B()<=A())$('start').value=$('end').value;setLoop(true)}
 // One optional read at a time. No decoding, audio clock changes or scroll polling.
 let warmTimer,practiceTime=0,visibleCue=-1,scrollTimer,manualUntil=0
 let lastTrack=-1,switchUntil=0
@@ -802,26 +790,22 @@ function warmOne(){
     net?.saveData||/2g|3g/.test(net?.effectiveType)||navigator.onLine===false)return
  if(backgroundCount>=3&&(practiceTime<24||net?.type==='cellular'))return
  const id=trackId(),now=nowSec(),cur=Math.floor(now/blockTime)
- const first=loop?Math.floor(sec(A())/blockTime):0
- const last=loop?Math.min(media.blocks.length-1,Math.ceil(sec(B())/blockTime)-1):media.blocks.length-1
- const missing=(n,i=id)=>n>=first&&n<=last&&!rawBlocks.has(i+'/'+n)
+ const last=media.blocks.length-1
+ const missing=(n,i=id)=>n>=0&&n<=last&&!rawBlocks.has(i+'/'+n)
  const warm=(n,i=id)=>readBlock(i,n,true).catch(()=>{})
- if(loop&&missing(first))return warm(first)
  if(missing(cur+1))return warm(cur+1)
  if(visibleCue>=0){
   const n=Math.floor(visibleCue/blockTime);visibleCue=-1
   if(missing(n))return warm(n)
  }
  if(Date.now()<switchUntil&&missing(cur,1-id))return warm(cur,1-id)
- if(!loop){
-  const next=nextCue()
-  if(next!=null){
-   const n=Math.floor(sec(next)/blockTime)
-   if(missing(n))return warm(n)
-  }
+ const next=nextCue()
+ if(next!=null){
+  const n=Math.floor(sec(next)/blockTime)
+  if(missing(n))return warm(n)
  }
  if(missing(cur+2))return warm(cur+2)
- if(practiceTime>=24)for(let d=1;d<=last-first;d++){
+ if(practiceTime>=24)for(let d=1;d<=last;d++){
   if(missing(cur-d))return warm(cur-d)
   if(missing(cur+d))return warm(cur+d)
  }

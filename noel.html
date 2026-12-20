@@ -79,7 +79,7 @@ summary{padding:11px 0}details{margin:5px 0 0;border-top:1px solid #e9ebe6}
  aside{max-height:none;overflow:visible}.rangeRow{justify-content:flex-start;gap:9px}
  #modes button{font-size:14px}#brief{display:none}
  #bar{padding:8px}#settings{margin:4px 0}.transport{padding-top:5px}
- #loop{margin-right:auto}#quick{font-size:16px}#seek{min-width:24px}
+ #quick{font-size:16px}#seek{min-width:24px}
 }
 @media(max-width:650px){
  main{padding:6px}header>div{padding:12px 14px}
@@ -124,7 +124,6 @@ input{accent-color:#605c71}
 .transport{border-top:0;padding-top:0}
 #brief,small,.muted,#hint,.line .tag{color:#686372}
 #state{background:#efedf1;color:#484454;border-radius:3px}
-#rolesBox{color:#34323d!important;border-radius:6px!important}
 aside,article{border-radius:0;border-color:#e5e3e6}
 .line button{background:white;color:#494654;font-weight:500;border-radius:0;border-bottom:2px solid transparent}
 .line button.on{color:#393844;background:white;border-bottom-color:#605c71;font-weight:bold}
@@ -135,31 +134,30 @@ aside,article{border-radius:0;border-color:#e5e3e6}
 @media(max-width:920px){main{padding:0}aside,article{border:none}.grid{gap:6px;margin-top:6px}#bar{padding-inline:3vw}#modes button{font-size:14px}header>div{padding:5px 6vw 14px}}
 @media(max-width:370px){#bar{padding-inline:5px}}
 </style>
-<dialog id="rolesBox" style="width:min(360px,92vw);border:none;border-radius:16px;padding:18px;color:#17483e"><form method="dialog"><button style="float:right;min-height:44px">关闭</button></form><b id="rolesTitle"></b><p id="rolesText" style="clear:both;line-height:1.6"></p><div id="rolesPicks" style="display:flex;gap:6px;flex-wrap:wrap"></div></dialog><main><div class="bar" id="bar">
+<main><div class="bar" id="bar">
 <div id="modes" role="group" aria-label="练习模式"></div>
 <div id="settings">
-<button id="rolesInfo" style="min-height:42px;padding:4px 6px" aria-label="查看本小节声部分配">分配</button><select id="quick" aria-label="角色 / 谱线"></select>
+<select id="quick" aria-label="角色"></select>
 <button id="next" title="提前两拍跳到我的下一句">下句</button>
 <label id="withLabel" hidden><input type="checkbox" id="with" checked>加入伴奏</label>
 <span id="brief"></span></div>
 <div class="transport">
-<button id="back" title="回到开头或循环起点">Ⅰ◀</button><button id="play" aria-label="播放或暂停">▶</button><span id="pos"></span>
+<button id="back" title="回到开头">Ⅰ◀</button><button id="play" aria-label="播放或暂停">▶</button><span id="pos"></span>
 <input type="range" id="seek" min="0" max="976" step=".05" value="0" aria-label="播放位置"><span id="clock"></span>
 <select id="speed" aria-label="速度"><option value="0.5" >0.5×</option><option value="0.65" >0.65×</option><option value="0.75" >0.75×</option><option value="0.85" >0.85×</option><option value="0.95" >0.95×</option><option value="1" selected>1×</option><option value="1.1" >1.1×</option></select>
 </div><span id="msg" role="status"></span></div>
 <div class="grid"><aside>
 <div class="rangeRow"><select id="section" aria-label="乐段跳转"></select>
 <label id="followLabel"><input id="follow" type="checkbox" checked> 跟谱</label></div>
-<div class="rangeRow"><button id="loop">↻ 循环</button><select id="start" aria-label="起始小节"></select>至<select id="end" aria-label="结束小节"></select></div>
-<div id="state"></div><div id="allocation" style="font-size:13px;line-height:1.55;color:#235047;overflow-wrap:anywhere"></div>
+<div id="state"></div>
 <label class="volume" id="volume"><span id="volName">原唱音量</span><input id="vol" type="range" min="0" max="100" value="74"><output id="percent"></output></label>
 <details id="advanced"><summary>高级混音 <span id="custom"></span></summary>
 <div class="row"><button id="all">合成合唱</button><button id="reset">重置本模式</button></div>
 <p class="muted" id="mixHelp"></p><div id="mix"></div></details>
 <details><summary>如何跟练？</summary><p>选歌和角色后，点谱面开始。「听原唱」播放完整录音。「合成音」按谱面示范所选角色的音高和节奏，取消「加入伴奏」即可单听。「跟伴奏」播放消音伴奏，适合自己唱。</p>
-<p>打开曲目默认使用「合成音」并加入伴奏。若记住的角色在本曲没有声部，先选本曲默认角色。<br>「下句」按角色 / 谱线找下一次入口，提前两拍。高级混音可加简化钢琴和节拍器，或在「合成音」中独听、调节各声部。切换模式或角色会重置混音。切到后台会暂停。</p><p>简化钢琴提供和声提示，未记谱的对白留空。分部已归入角色，可直接选择演员声部练习。</p></details><details><summary>声部分配与例外</summary><p>Noel’s Lament · P/V #10，印刷页 59–70</p><p>分部已归入角色，可直接选择演员声部练习。</p><p><b>第 8–12 小节</b>　独唱起拍随原唱自由速度。</p><p><b>第 37–39 小节</b>　37 末同声起唱。38–39 除 Noel 主唱外，五部从上到下为 Jane、Ocean、Constance、Ricky、Mischa。</p><p><b>第 43–49 小节</b>　舞段，显示器乐谱。</p><p><b>第 51–57 小节</b>　ALL GIRLS 女声齐唱。</p><p><b>第 64–66 小节</b>　64 末同声起唱。65–66 五部从上到下为 Jane、Ocean、Constance、Ricky、Mischa。</p><p><b>第 72–79 小节</b>　GIRLS 齐唱，自由速度按录音估拍。</p><p><b>第 80–85 小节</b>　Jane 在上、Ocean 与 Constance 在下。GUYS 为同一条旋律，Ricky 与 Mischa 同音。</p><p><b>第 86 小节</b>　Ricky 的神父对白只在原唱中播放。</p><p><b>第 102–104 小节</b>　102 末同声起唱。103–104 五部从上到下为 Jane、Ocean、Constance、Ricky、Mischa。</p><p><b>第 107–118 小节</b>　Noel 主唱，三部从上到下为 Jane、Ocean、Constance。Ricky 与 Mischa 同喊 Hey，叉头以短音示范。</p><p><b>第 119–122 小节</b>　119 开头 Ah 延续女声三部。末拍起 Jane 在上、Ocean 与 Constance 在下。男声 Ricky 上、Mischa 下。122 末 Mischa 单喊 Hey。</p></details></aside>
+<p>打开曲目默认使用「合成音」并加入伴奏。若记住的角色在本曲没有声部，先选本曲默认角色。<br>「下句」按角色找下一次入口，提前两拍。高级混音可加简化钢琴和节拍器，或在「合成音」中独听、调节各声部。切换模式或角色会重置混音。切到后台会暂停。</p><p>简化钢琴提供和声提示，未记谱的对白留空。</p></details></aside>
 <article><div class="row"><h2>人声谱 <small>　P/V · 59–70</small></h2><small>点谱即播 · 点小节号定位 · 空格暂停</small></div>
-<div id="hint">自由速度按录音估拍。尾段合唱在原声中较谱面晚进入。点谱定位至八分音符。调整起止小节即开启循环，点选范围外的位置可退出。窄屏可横滑看谱。</div>
+<div id="hint">自由速度按录音估拍。尾段合唱在原声中较谱面晚进入。点谱定位至八分音符。窄屏可横滑看谱。</div>
 <div id="paper"></div><footer class="muted">Jacob Richmond & Brooke Maxwell　·　P/V #10（2021-09-20 修订）<br>内部试练 v0.9　·　World Premiere Cast Recording / UVR5　·　录音与谱面存在唱词和即兴差异</footer></article></div></main>
 <script>
 const $=id=>document.getElementById(id)
@@ -363,8 +361,7 @@ function clip(id,n,rate){
  })()
  clips.set(key,job)
  if(clips.size>6){
-  const pin=loop?[id,Math.floor(sec(A())/blockTime),rate].join('/'):''
-  clips.delete([...clips.keys()].find(k=>k!==pin))
+  clips.delete(clips.keys().next().value)
  }
  job.catch(()=>{if(clips.get(key)===job)clips.delete(key)})
  return job
@@ -378,7 +375,7 @@ function place(part){
  backingNode=node;edge=part.finish
 }
 function pump(now){
- if(edge===Infinity||edge>=media.duration-.0001||loop&&edge>=sec(B())-.0001)return false
+ if(edge===Infinity||edge>=media.duration-.0001)return false
  const id=trackId(),n=Math.round(edge/blockTime),token=run
  if(!fetching&&edge-now<5*speed){
   fetching=true
@@ -442,16 +439,12 @@ function backingBuffer(input,id,rate){
  slowTrack={id,rate,buffer}
  return buffer
 }
-let solo=-1,ctx,buses=[],playing=false,x=0,loop=false,frame,timer,origin=0,run=0,media=null,nextEvent=0,live=new Set(),last=-1
+let solo=-1,ctx,buses=[],playing=false,x=0,frame,timer,origin=0,run=0,media=null,nextEvent=0,live=new Set(),last=-1
 
 for(let [m,title] of parts)$('section').add(new Option(m+' · '+title,m))
-for(let n=1;n<=122;n++)for(let k of ['start','end'])$(k).add(new Option(n,n))
-$('end').value=8
 
-const assignments=[[8,12,"独唱起拍随原唱自由速度。"],[37,39,"37 末同声起唱。38–39 除 Noel 主唱外，五部从上到下为 Jane、Ocean、Constance、Ricky、Mischa。"],[43,49,"舞段，显示器乐谱。"],[51,57,"ALL GIRLS 女声齐唱。"],[64,66,"64 末同声起唱。65–66 五部从上到下为 Jane、Ocean、Constance、Ricky、Mischa。"],[72,79,"GIRLS 齐唱，自由速度按录音估拍。"],[80,85,"Jane 在上、Ocean 与 Constance 在下。GUYS 为同一条旋律，Ricky 与 Mischa 同音。"],[86,86,"Ricky 的神父对白只在原唱中播放。"],[102,104,"102 末同声起唱。103–104 五部从上到下为 Jane、Ocean、Constance、Ricky、Mischa。"],[107,118,"Noel 主唱，三部从上到下为 Jane、Ocean、Constance。Ricky 与 Mischa 同喊 Hey，叉头以短音示范。"],[119,122,"119 开头 Ah 延续女声三部。末拍起 Jane 在上、Ocean 与 Constance 在下。男声 Ricky 上、Mischa 下。122 末 Mischa 单喊 Hey。"]]
-const additional=[]
 const isPart=i=>i!==6&&i!==7
-names.slice(0,6).forEach((v,i)=>$('quick').add(new Option(v,i)))
+names.slice(0,6).forEach((v,i)=>{if(events.some(e=>e[0]===i))$('quick').add(new Option(v,i))})
 
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
 const fade=Float32Array.from({length:576},(_,i)=>.5-.5*Math.cos(Math.PI*i/576))
@@ -460,60 +453,8 @@ const modes=[
  ['pitch','合成音','M3 11v2M7 6v12M12 3v18M17 7v10M21 10v4'],
  ['backing','跟伴奏','M9 17V6l12-3v11M9 10l12-3M9 17a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0M21 14a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0']
 ]
-if(additional.length){
- const group=document.createElement('optgroup')
- group.label='独立谱线 · 按谱练习'
- additional.forEach((name,j)=>{
-  names.push(name);colors.push('#47638a');defaults.push(65);levels.push(0)
-  group.append(new Option(name,j+8))
- })
- $('quick').append(group)
-}
 const partIDs=names.map((_,i)=>i).filter(isPart)
 const activeParts=new Set(events.map(e=>e[0]))
-const byBar=new Map()
-for(const [i,t] of events)if(i>=8){
- const m=Math.floor(t/8)+1
- if(!byBar.has(m))byBar.set(m,new Set())
- byBar.get(m).add(i)
-}
-$('rolesInfo').onclick=()=>{
- const m=1+Math.floor(Math.min(x,+$('seek').max-.001)/8)
- const resume=playing
- if(resume)pause()
- $('rolesTitle').textContent='第 '+m+' 小节 · '+names[role]
- $('rolesText').textContent=activeParts.has(role)?assignments.find(([a,b])=>m>=a&&m<=b)?.[2]||'本小节没有额外分部说明，请看谱面标记。':'此版未列该角色的声部。'
- const picks=$('rolesPicks');picks.replaceChildren()
- for(const i of [...(byBar.get(m)||[])].sort((a,b)=>a-b)){
-  const b=document.createElement('button')
-  b.textContent=names[i];b.style.minHeight='44px'
-  b.onclick=()=>{$('quick').value=i;$('quick').onchange();$('pitch').click();$('rolesBox').close()}
-  picks.append(b)
- }
- $('rolesBox').onclose=()=>{if(resume&&!document.hidden&&!playing)$('play').click()}
- $('rolesBox').showModal()
-}
-function allocation(){
- const m=1+Math.floor(Math.min(x,+$('seek').max-.001)/8)
- const item=assignments.find(([a,b])=>m>=a&&m<=b)
- const hasNotes=activeParts.has(role)
- $('next').disabled=!hasNotes
- $('allocation').textContent=!hasNotes?'此版未列 '+names[role]+' 的声部，未自动加唱。':item?item[2]:''
- if(practice()&&byBar.has(m)){
-  const row=document.createElement('div')
-  row.style.cssText='display:flex;gap:5px;flex-wrap:wrap;margin:5px 0'
-  for(const i of [...byBar.get(m)].sort((a,b)=>a-b)){
-   const b=document.createElement('button')
-   b.textContent=names[i].split(' · ')[0]
-   b.style.cssText='min-height:44px;padding:4px 10px'
-   b.classList.toggle('on',role===i)
-   b.setAttribute('aria-pressed',String(role===i))
-   b.onclick=()=>{$('quick').value=i;$('quick').onchange()}
-   row.append(b)
-  }
-  $('allocation').append(row)
- }
-}
 let priorMix=null,mode='pitch',role=3,custom=false
 try{const saved=localStorage.getItem('wwn-role');if(names.slice(0,6).includes(saved)&&activeParts.has(names.indexOf(saved)))role=names.indexOf(saved)}catch{}
 const practice=()=>mode==='pitch'
@@ -521,7 +462,7 @@ const trackId=()=>mode==='cast'?0:practice()&&!$('with').checked?2:1
 const voices=()=>practice()
 const volumes=[74,70]
 function voiceStatus(){
- allocation()
+ $('next').disabled=!activeParts.has(role)
  let name=names[role],info=({cast:'完整原声带',backing:'消音伴奏 · 自己唱',pitch:name+' · 按谱面音高和节奏播放'})[mode]
  if(practice())info+=trackId()===1?' + 伴奏':' · 无伴奏'
  if(custom)info='自定混音 · '+(solo<0?'按滑杆音量播放':'独听 '+names[solo])+(trackId()===0?' + 原唱':trackId()===1?' + 伴奏':'')
@@ -636,7 +577,6 @@ function interp(v,k){
 function sec(t){return interp(t,0)}
 function tick(s){return Math.max(0,Math.min(976,interp(s,1)))}
 let speed=1,recordingGain,voiceWave
-const A=()=> (+$('start').value-1)*8,B=()=> +$('end').value*8
 const audioEvents=events.map(([i,t,l,p])=>[i,sec(t),sec(t+l),p,t])
 const unisons=new Map()
 for(let [i,t,l,p] of events)if(isPart(i)){let id=t+':'+p;unisons.set(id,1+(unisons.get(id)||0))}
@@ -673,10 +613,9 @@ function schedule(){
  if(!playing||preparing)return
  let now=nowSec()
  if(pump(now))return
- if(loop&&now>=sec(B())-.005){go(A());return}
- if(!loop&&now>=(media?media.duration:sec(976))-.005){pause();tail=0;x=976;draw();return}
+ if(now>=(media?media.duration:sec(976))-.005){pause();tail=0;x=976;draw();return}
  while(nextEvent<audioEvents.length&&audioEvents[nextEvent][1]<now+.13){
- let ev=audioEvents[nextEvent++];if(!loop||ev[4]<B())tone(ev,now)
+ let ev=audioEvents[nextEvent++];tone(ev,now)
  }
 }
 function pause(){
@@ -695,11 +634,10 @@ document.addEventListener('visibilitychange',()=>{
 })
 async function go(t,fromTail=0){
  pause();init();ctx.resume()
- if(loop&&(t<A()||t>=B()))t=A()
  if(t>=976&&!fromTail)t=0
  x=t;tail=0;speed=+$('speed').value
  const id=trackId(),token=run
- origin=fromTail||(t===0&&!loop?0:sec(t))
+ origin=fromTail||(t===0?0:sec(t))
  $('msg').textContent='';$('play').textContent='Ⅱ';playing=true;preparing=true
  const notice=setTimeout(()=>{if(token===run&&preparing)$('msg').textContent=fullOnly?'正在加载完整音轨…':'正在加载所选片段…'},250)
  try{
@@ -708,7 +646,7 @@ async function go(t,fromTail=0){
   if(id<2&&!fullOnly){
    const n=Math.min(ranges[id].blocks.length-1,Math.floor(origin/blockTime))
    const pending=[clip(id,n,speed)]
-   if((!loop||(n+1)*blockTime<sec(B()))&&(n+1)*blockTime-origin<1.4*speed&&n+1<ranges[id].blocks.length)pending.push(clip(id,n+1,speed))
+   if((n+1)*blockTime-origin<1.4*speed&&n+1<ranges[id].blocks.length)pending.push(clip(id,n+1,speed))
    try{parts=await Promise.all(pending)}
    catch(e){if(token!==run)return;if(e.network)throw e;fullOnly=true;console.warn(e.message)}
   }
@@ -747,19 +685,14 @@ window.addEventListener('pagehide',()=>{pause();rawBlocks.clear();clips.clear();
 window.addEventListener('pageshow',()=>{$('song').value='noel.html'})
 function jump(t,autoplay=playing){
  pause();tail=0;x=t
- if(loop&&(x<A()||x>=B())){loop=false;$('loop').classList.remove('on')}
  if(autoplay)go(t);else draw(true)
 }
 $('play').onclick=()=>playing?pause():go(x,x===976&&tail>sec(976)&&tail<303.29904?tail:0)
-$('back').onclick=()=>jump(loop?A():0)
+$('back').onclick=()=>jump(0)
 $('seek').onchange=e=>jump(+e.target.value)
 $('speed').onchange=restart
 $('section').onchange=e=>jump((+e.target.value-1)*8)
 document.onkeydown=e=>{if(e.code==='Space'&&!e.target.closest('button,select,input,summary')){e.preventDefault();$('play').click()}}
-function setLoop(v){loop=v;$('loop').classList.toggle('on',v);if(v)jump(A());else restart()}
-$('loop').onclick=()=>setLoop(!loop)
-$('start').onchange=()=>{if(A()>=B())$('end').value=$('start').value;setLoop(true)}
-$('end').onchange=()=>{if(B()<=A())$('start').value=$('end').value;setLoop(true)}
 // One optional read at a time. No decoding, audio clock changes or scroll polling.
 let warmTimer,practiceTime=0,visibleCue=-1,scrollTimer,manualUntil=0
 let lastTrack=-1,switchUntil=0
@@ -783,26 +716,22 @@ function warmOne(){
     net?.saveData||/2g|3g/.test(net?.effectiveType)||navigator.onLine===false)return
  if(backgroundCount>=3&&(practiceTime<24||net?.type==='cellular'))return
  const id=trackId(),now=nowSec(),cur=Math.floor(now/blockTime)
- const first=loop?Math.floor(sec(A())/blockTime):0
- const last=loop?Math.min(media.blocks.length-1,Math.ceil(sec(B())/blockTime)-1):media.blocks.length-1
- const missing=(n,i=id)=>n>=first&&n<=last&&!rawBlocks.has(i+'/'+n)
+ const last=media.blocks.length-1
+ const missing=(n,i=id)=>n>=0&&n<=last&&!rawBlocks.has(i+'/'+n)
  const warm=(n,i=id)=>readBlock(i,n,true).catch(()=>{})
- if(loop&&missing(first))return warm(first)
  if(missing(cur+1))return warm(cur+1)
  if(visibleCue>=0){
   const n=Math.floor(visibleCue/blockTime);visibleCue=-1
   if(missing(n))return warm(n)
  }
  if(Date.now()<switchUntil&&missing(cur,1-id))return warm(cur,1-id)
- if(!loop){
-  const next=nextCue()
-  if(next!=null){
-   const n=Math.floor(sec(next)/blockTime)
-   if(missing(n))return warm(n)
-  }
+ const next=nextCue()
+ if(next!=null){
+  const n=Math.floor(sec(next)/blockTime)
+  if(missing(n))return warm(n)
  }
  if(missing(cur+2))return warm(cur+2)
- if(practiceTime>=24)for(let d=1;d<=last-first;d++){
+ if(practiceTime>=24)for(let d=1;d<=last;d++){
   if(missing(cur-d))return warm(cur-d)
   if(missing(cur+d))return warm(cur+d)
  }
