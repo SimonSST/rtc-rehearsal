@@ -773,7 +773,7 @@ window.addEventListener('scroll',()=>{
  scrollTimer=setTimeout(()=>{
   if(!playing||document.hidden)return
   const sheet=document.elementFromPoint(innerWidth/2,innerHeight*.62)?.closest('.line')?.querySelector('.sheet')
-  if(sheet)visibleCue=sec(offsets[Number(sheet.id.slice(1))]*24)
+  if(sheet)visibleCue=sec(offsets[Number(sheet.id.slice(1))]*8)
  },500)
 },{passive:true})
 function warmOne(){
